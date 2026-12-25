@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, View } from 'react-native';
 
+import { ReminderReliability } from '@/components/ReminderReliability';
 import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
 import { formatDate, formatMoment, formatTime } from '@/lib/format';
-import { formatDose, lastDate, type Plan, type PlanStatus } from '@/lib/planner';
+import { dosesBetween, formatDose, lastDate, type Plan, type PlanStatus } from '@/lib/planner';
 import { sendTestReminder } from '@/lib/reminders';
 import { usePlanner } from '@/state/planner';
 import { usePrescription } from '@/state/prescription';
@@ -65,6 +66,41 @@ function ReminderSetup() {
         }}
       />
     </>
+  );
+}
+
+/** The current time, refreshed every minute. */
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+const DUE_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+/** Doses from the last 2 hours: the detail behind a "Time for your medicine" reminder. */
+function DueNow({ plans }: { plans: Plan[] }) {
+  const now = useNow();
+  const { colors } = useTheme();
+  const due = plans
+    .flatMap((plan) => dosesBetween(plan, new Date(now.getTime() - DUE_WINDOW_MS), now).map((d) => ({ plan, at: d.at })))
+    .sort((a, b) => b.at.getTime() - a.at.getTime());
+  if (due.length === 0) return null;
+  return (
+    <Card>
+      <AppText variant="subheading">Due in the last 2 hours</AppText>
+      {due.map(({ plan, at }) => (
+        <View key={`${plan.id}-${at.getTime()}`} style={{ gap: 2 }}>
+          <AppText variant="label">
+            {`${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} · ${plan.name}${plan.strength ? ` ${plan.strength}` : ''}`}
+          </AppText>
+          <AppText variant="caption" color={colors.textMuted}>{formatDose(plan.doseAmount, plan.doseUnit)}</AppText>
+        </View>
+      ))}
+    </Card>
   );
 }
 
@@ -141,7 +177,9 @@ export default function Planner() {
   return (
     <Screen>
       <AppText variant="title">Planner</AppText>
+      <DueNow plans={plans} />
       <ReminderSetup />
+      {notificationsOn && plans.length > 0 && <ReminderReliability />}
 
       {syncing && <AppText variant="caption" muted>Updating reminders…</AppText>}
       {syncError && (

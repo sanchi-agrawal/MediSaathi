@@ -17,6 +17,8 @@ const storageKey = (accountKey: string) => `medisaathi.plans.v2:${accountKey}`;
 // Phase 3 builds keyed plans by server user id.
 const legacyKey = (userId: string) => `medisaathi.plans.v1:${userId}`;
 const RESYNC_AFTER_MS = 30 * 60 * 1000;
+// A phone-wide setting, not per account: it is about who can see this phone.
+const PRIVACY_KEY = 'medisaathi.privacy.v1';
 
 function timeZoneKey() {
   let name = '';
@@ -35,6 +37,9 @@ interface PlannerState {
   syncError: string | null;
   lastSync: SyncResult | null;
   permissions: ReminderPermissions | null;
+  /** Hide medicine names in reminder text (lock screen). Default on. */
+  hideNames: boolean;
+  setHideNames: (hide: boolean) => Promise<void>;
   savePlan: (plan: Plan) => Promise<void>;
   deletePlan: (id: string) => Promise<void>;
   enableNotifications: () => Promise<void>;
@@ -75,6 +80,8 @@ function AccountPlannerProvider({
     setPermissionsState(next);
   }, []);
   const plansRef = useRef<Plan[]>([]);
+  const [hideNames, setHideNamesState] = useState(true);
+  const hideNamesRef = useRef(true);
   const legacyIdRef = useRef(legacyId);
   // Syncs run one after another so cancel/schedule never interleave.
   const queue = useRef<Promise<void>>(Promise.resolve());
@@ -84,7 +91,7 @@ function AccountPlannerProvider({
     queue.current = queue.current.then(async () => {
       setSyncing(true);
       try {
-        const result = await reminders.syncReminders(list);
+        const result = await reminders.syncReminders(list, { hideNames: hideNamesRef.current });
         setLastSync(result);
         setPermissions(result.permissions);
         setSyncError(null);
@@ -113,11 +120,15 @@ function AccountPlannerProvider({
     let cancelled = false;
     // Read once at mount; a later id change (account re-created) must not reload.
     const oldKey = legacyIdRef.current ? legacyKey(legacyIdRef.current) : null;
+    const privacy = AsyncStorage.getItem(PRIVACY_KEY).catch(() => null);
     AsyncStorage.getItem(storageKey(userId))
       .then((raw) => (raw === null && oldKey ? AsyncStorage.getItem(oldKey) : raw))
       .catch(() => null)
-      .then((raw) => {
+      .then(async (raw) => {
+        const hide = (await privacy) !== 'show';
         if (cancelled) return;
+        hideNamesRef.current = hide;
+        setHideNamesState(hide);
         const list: Plan[] = [];
         try {
           for (const item of raw ? (JSON.parse(raw) as Plan[]) : []) {
@@ -192,9 +203,19 @@ function AccountPlannerProvider({
 
   const resync = useCallback(() => runSync(plansRef.current), [runSync]);
 
+  const setHideNames = useCallback(
+    async (hide: boolean) => {
+      hideNamesRef.current = hide;
+      setHideNamesState(hide);
+      await AsyncStorage.setItem(PRIVACY_KEY, hide ? 'hide' : 'show').catch(() => {});
+      runSync(plansRef.current);
+    },
+    [runSync],
+  );
+
   return (
     <Ctx.Provider
-      value={{ plans, loaded, syncing, syncError, lastSync, permissions, savePlan, deletePlan, enableNotifications, enableExactAlarms, resync }}>
+      value={{ plans, loaded, syncing, syncError, lastSync, permissions, hideNames, setHideNames, savePlan, deletePlan, enableNotifications, enableExactAlarms, resync }}>
       {children}
     </Ctx.Provider>
   );

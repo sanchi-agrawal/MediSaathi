@@ -91,6 +91,23 @@ export interface DoseEvent {
   at: Date;
 }
 
+/** Dose moments with from < at <= to, e.g. for "due now". */
+export function dosesBetween(plan: Plan, from: Date, to: Date): DoseEvent[] {
+  return futureDoses(plan, from).filter((event) => event.at.getTime() <= to.getTime());
+}
+
+/**
+ * Notification text for one dose. With names hidden, nothing identifies the
+ * medicine: Android lock screens show notification text as-is.
+ */
+export function doseNotificationText(plan: Plan, hideNames: boolean): { title: string; body: string } {
+  if (hideNames) return { title: 'Time for your medicine', body: 'Open MediSaathi to see which medicine and how much.' };
+  return {
+    title: `Time for ${plan.name}`,
+    body: `${formatDose(plan.doseAmount, plan.doseUnit)}${plan.strength ? ` · ${plan.strength}` : ''}`,
+  };
+}
+
 /** Dose moments still in the future, from start date to the course's last day. */
 export function futureDoses(plan: Plan, now: Date): DoseEvent[] {
   const events: DoseEvent[] = [];

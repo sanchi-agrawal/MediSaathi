@@ -4,11 +4,15 @@ import { View } from 'react-native';
 
 import { ApiError, userMessage } from '@/api/errors';
 import { checkWriteAccess } from '@/api/health';
+import { SwitchRow } from '@/components/form';
+import { ReminderReliability } from '@/components/ReminderReliability';
 import { ServerStatusCard } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
 import { API_BASE_URL, API_ORIGIN } from '@/config';
 import { useAuth } from '@/state/auth';
+import { formatMoment } from '@/lib/format';
 import { useOnboarding } from '@/state/onboarding';
+import { usePlanner } from '@/state/planner';
 import { useSignOut } from '@/hooks/useSignOut';
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -34,6 +38,7 @@ export default function Profile() {
   const { user, restoredOnLaunch, session } = useAuth();
   const { confirmSignOut, signingOut } = useSignOut();
   const { reset } = useOnboarding();
+  const { plans, permissions, lastSync, hideNames, setHideNames } = usePlanner();
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
@@ -76,6 +81,36 @@ export default function Profile() {
           <Button title="Sign out" variant="secondary" icon="log-out" loading={signingOut} onPress={confirmSignOut} />
         </Card>
       )}
+
+      <AppText variant="heading">Reminders</AppText>
+      <Card>
+        <SwitchRow
+          label="Hide medicine names on the lock screen"
+          description={
+            hideNames
+              ? 'Reminders say "Time for your medicine". Open the app to see which one.'
+              : 'Reminders show the medicine name and dose, even on the lock screen.'
+          }
+          value={hideNames}
+          onChange={(value) => void setHideNames(value)}
+        />
+        <Row label="Notifications" value={permissions ? (permissions.notifications === 'granted' ? 'On' : 'Off (turn on in Planner)') : 'Checking…'} />
+        <Row label="Exact timing (Alarms & reminders)" value={permissions ? (permissions.exactAlarms ? 'On' : 'Off: reminders may be a few minutes late') : 'Checking…'} />
+        <Row label="Medicines in planner" value={String(plans.length)} />
+        <Row
+          label="Scheduled reminders"
+          value={
+            !lastSync
+              ? 'Updating…'
+              : lastSync.scheduledCount === 0
+                ? 'None'
+                : lastSync.schedule.renewAt
+                  ? `${lastSync.scheduledCount}, until ${formatMoment(lastSync.schedule.renewAt)}`
+                  : `${lastSync.scheduledCount} (all remaining doses)`
+          }
+        />
+      </Card>
+      <ReminderReliability />
 
       <AppText variant="heading">Connection</AppText>
       <ServerStatusCard />

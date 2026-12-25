@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
 import { radius, spacing, TOUCH_TARGET, type, useTheme } from '@/theme';
 import { AppText } from './ui';
@@ -46,6 +46,42 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
       style={styles.checkRow}>
       <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={26} color={checked ? colors.primary : colors.textMuted} />
       <AppText style={{ flex: 1 }}>{label}</AppText>
+    </Pressable>
+  );
+}
+
+/** An on/off setting. The whole row is one control for screen readers. */
+export function SwitchRow({
+  label,
+  description,
+  value,
+  onChange,
+}: {
+  label: string;
+  description?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      accessibilityLabel={label}
+      accessibilityHint={description}
+      style={styles.checkRow}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="label">{label}</AppText>
+        {description && <AppText variant="caption" muted>{description}</AppText>}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: colors.primary, false: colors.border }}
+        thumbColor={colors.surface}
+        importantForAccessibility="no-hide-descendants"
+      />
     </Pressable>
   );
 }

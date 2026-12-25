@@ -1,10 +1,10 @@
 // Local reminders on the phone (no server, no push). One dated notification
 // per dose, chosen by computeSchedule() within the ~400-alarm budget.
 import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
-import { Platform } from 'react-native';
+import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
+import { Linking, Platform } from 'react-native';
 
-import { computeSchedule, formatDose, type Plan, type Schedule } from './planner';
+import { computeSchedule, doseNotificationText, type Plan, type Schedule } from './planner';
 
 const CHANNEL_ID = 'medicine-reminders';
 
@@ -26,6 +26,9 @@ async function ensureChannel() {
     description: 'Reminders for the medicines in your planner',
     importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 300, 200, 300],
+    // Extra layer on phones set to hide sensitive lock-screen content. Android
+    // ignores this if the channel already exists (e.g. from an earlier install).
+    lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
   });
 }
 
@@ -82,8 +85,11 @@ export interface SyncResult {
   permissions: ReminderPermissions;
 }
 
-/** Replaces all scheduled reminders with the current plans' reminders. */
-export async function syncReminders(plans: Plan[], now = new Date()): Promise<SyncResult> {
+/**
+ * Replaces all scheduled reminders with the current plans' reminders.
+ * With hideNames, dose reminders use generic text (see doseNotificationText).
+ */
+export async function syncReminders(plans: Plan[], options: { hideNames: boolean }, now = new Date()): Promise<SyncResult> {
   await ensureChannel();
   const permissions = await getReminderPermissions();
   const schedule = computeSchedule(plans, now);
@@ -102,11 +108,7 @@ export async function syncReminders(plans: Plan[], now = new Date()): Promise<Sy
     const plan = item.planId ? byId.get(item.planId) : undefined;
     const content: Notifications.NotificationContentInput =
       item.kind === 'dose' && plan
-        ? {
-            title: `Time for ${plan.name}`,
-            body: `${formatDose(plan.doseAmount, plan.doseUnit)}${plan.strength ? ` · ${plan.strength}` : ''}`,
-            data: { planId: plan.id, kind: 'dose' },
-          }
+        ? { ...doseNotificationText(plan, options.hideNames), data: { planId: plan.id, kind: 'dose' } }
         : {
             title: 'Keep your medicine reminders going',
             body: 'Open MediSaathi so it can schedule your next reminders.',
@@ -128,4 +130,16 @@ export async function sendTestReminder() {
     content: { title: 'MediSaathi test reminder', body: 'Reminders are working on this phone.', data: { kind: 'test' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 10_000), channelId: CHANNEL_ID },
   });
+}
+
+/**
+ * Android's list of apps exempt from battery optimisation. Falls back to this
+ * app's settings page, which on most phones also has battery and autostart options.
+ */
+export async function openBatterySettings() {
+  try {
+    await Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS');
+  } catch {
+    await Linking.openSettings();
+  }
 }
