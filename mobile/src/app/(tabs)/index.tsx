@@ -24,6 +24,24 @@ export default function Home() {
       text: 'See your schedule and reminders.',
       go: () => router.navigate('/planner'),
     },
+    {
+      icon: 'information-circle',
+      title: 'Medicine information',
+      text: 'Uses, side effects and precautions for confirmed medicines.',
+      go: () => router.push('/medicine-info'),
+    },
+    {
+      icon: 'hourglass',
+      title: 'Expiry checker',
+      text: 'Photograph a strip to read its expiry date.',
+      go: () => router.push('/expiry'),
+    },
+    {
+      icon: 'pricetag',
+      title: 'Medicine prices',
+      text: 'Recorded pharmacy listings (provisional, not live).',
+      go: () => router.push('/prices'),
+    },
   ] as const;
 
   return (

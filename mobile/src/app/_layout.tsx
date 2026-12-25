@@ -68,6 +68,9 @@ function RootStack() {
             <Stack.Screen name="review" options={{ ...header, title: 'Review medicines' }} />
             <Stack.Screen name="plan-editor" options={{ ...header, title: 'Medicine' }} />
             <Stack.Screen name="sign-in-again" options={{ ...header, title: 'Sign in again' }} />
+            <Stack.Screen name="medicine-info" options={{ ...header, title: 'Medicine information' }} />
+            <Stack.Screen name="expiry" options={{ ...header, title: 'Expiry checker' }} />
+            <Stack.Screen name="prices" options={{ ...header, title: 'Medicine prices' }} />
           </Stack.Protected>
         </Stack>
       )}

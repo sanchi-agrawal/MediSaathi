@@ -181,6 +181,7 @@ function ReviewForm({
             Add them to your planner to get reminders. You will choose the dose and times for each one.
           </Notice>
           <Button title="Add medicines to planner" icon="calendar" onPress={() => router.navigate('/planner')} />
+          <Button title="Medicine information" icon="information-circle" variant="secondary" onPress={() => router.push('/medicine-info')} />
         </>
       ) : (
         <Notice tone="info" title="Check each medicine against your prescription">

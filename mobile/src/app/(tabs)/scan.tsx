@@ -1,16 +1,15 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Image, Linking, View } from 'react-native';
 
 import { userMessage } from '@/api/errors';
 import { NeedsServer } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
+import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
+import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { useAuth } from '@/state/auth';
 import { usePrescription, WORKSPACE_TTL_MS, type ScanStep } from '@/state/prescription';
 import { radius, spacing, useTheme } from '@/theme';
-
-type Picked = { uri: string; width: number; height: number };
 
 const STEP_TEXT: Record<ScanStep, string> = {
   preparing: 'Preparing your photo…',
@@ -23,46 +22,14 @@ function minutesLeft(uploadedAt: number) {
   return Math.max(0, Math.floor((uploadedAt + WORKSPACE_TTL_MS - Date.now()) / 60_000));
 }
 
-function useElapsedSeconds(running: boolean) {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!running) return;
-    const started = Date.now();
-    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
-    return () => {
-      clearInterval(timer);
-      setSeconds(0);
-    };
-  }, [running]);
-  return seconds;
-}
 
 function ScanContent() {
   const { active, medicines, expired, restoring, scan, clear } = usePrescription();
   const { colors } = useTheme();
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const { picked, setPicked, cameraDenied, takePhoto, chooseFromGallery } = usePhotoPicker();
   const [step, setStep] = useState<ScanStep | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [cameraDenied, setCameraDenied] = useState(false);
   const elapsed = useElapsedSeconds(step !== null);
-
-  async function takePhoto() {
-    setError(null);
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      setCameraDenied(true);
-      return;
-    }
-    setCameraDenied(false);
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
-    if (!result.canceled && result.assets[0]) setPicked(result.assets[0]);
-  }
-
-  async function chooseFromGallery() {
-    setError(null);
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-    if (!result.canceled && result.assets[0]) setPicked(result.assets[0]);
-  }
 
   async function read() {
     if (!picked) return;
@@ -139,8 +106,8 @@ function ScanContent() {
           ) : (
             <View style={{ gap: spacing.sm }}>
               {picked && <Button title="Read prescription" icon="sparkles" onPress={() => void read()} />}
-              <Button title={picked ? 'Retake photo' : 'Take a photo'} icon="camera" variant={picked ? 'secondary' : 'primary'} onPress={() => void takePhoto()} />
-              <Button title="Choose from gallery" icon="images" variant="secondary" onPress={() => void chooseFromGallery()} />
+              <Button title={picked ? 'Retake photo' : 'Take a photo'} icon="camera" variant={picked ? 'secondary' : 'primary'} onPress={() => { setError(null); void takePhoto(); }} />
+              <Button title="Choose from gallery" icon="images" variant="secondary" onPress={() => { setError(null); void chooseFromGallery(); }} />
             </View>
           )}
 
