@@ -34,6 +34,14 @@ npx @expo/agent-cli typecheck
 npx @expo/agent-cli lint
 ```
 
+## What works now (Phase 2)
+
+- Sign up, sign in, sign out. The sign-in is kept between launches by Android's cookie store. Profile shows whether this launch was restored automatically.
+- Scan: take or choose a photo. It is resized to a JPEG of at most 2400 px, uploaded, then the AI reads the medicines and directions.
+- Review: edit each medicine, see why it is flagged, then confirm with an explicit acknowledgement.
+- If the server has forgotten the prescription (30-minute limit or restart), the app says so and asks you to upload again.
+- A 429 (too many sign-in attempts) disables the sign-in button for 60 seconds with a clear message.
+
 ## How it talks to the backend
 
 - `src/api/client.ts`: one `fetch` wrapper. It adds the `Origin` and `X-MediSaathi-Action: review` headers the backend requires on writes, applies timeouts, and maps failures to `ApiError` categories.

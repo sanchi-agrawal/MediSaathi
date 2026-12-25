@@ -1,29 +1,80 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
+import { AppText, Button, Notice, Screen } from '@/components/ui';
+import { AuthProvider, useAuth } from '@/state/auth';
 import { OnboardingProvider, useOnboarding } from '@/state/onboarding';
-import { useTheme } from '@/theme';
+import { PrescriptionProvider } from '@/state/prescription';
+import { spacing, useTheme } from '@/theme';
+
+/** Shown while we wake the server and check for a saved session. */
+function Startup() {
+  const { status, startupError, retryStartup } = useAuth();
+  const { colors } = useTheme();
+  if (status === 'offline') {
+    return (
+      <Screen>
+        <View style={{ flex: 1, justifyContent: 'center', gap: spacing.lg }}>
+          <AppText variant="title">MediSaathi</AppText>
+          <Notice tone="danger" title="Can't reach the server">
+            {startupError ?? undefined}
+          </Notice>
+          <Button title="Try again" icon="refresh" onPress={retryStartup} />
+        </View>
+      </Screen>
+    );
+  }
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background }}>
+      <AppText variant="title">MediSaathi</AppText>
+      <ActivityIndicator size="large" color={colors.primary} />
+      <AppText muted style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
+        {status === 'waking'
+          ? 'Waking up the server… The free server sleeps when idle, so this can take up to a minute.'
+          : 'Connecting…'}
+      </AppText>
+    </View>
+  );
+}
 
 function RootStack() {
   const { loading, onboarded } = useOnboarding();
+  const { status } = useAuth();
   const { colors, isDark } = useTheme();
 
   // Wait for the stored flag so the welcome screen doesn't flash.
   if (loading) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  const starting = status === 'starting' || status === 'waking' || status === 'offline';
 
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        {/* Protected screens are reachable only while their guard is true. */}
-        <Stack.Protected guard={!onboarded}>
-          <Stack.Screen name="welcome" />
-        </Stack.Protected>
-        <Stack.Protected guard={onboarded}>
-          <Stack.Screen name="(tabs)" />
-        </Stack.Protected>
-      </Stack>
+      {onboarded && starting ? (
+        <Startup />
+      ) : (
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          {/* Each group is reachable only while its guard is true. */}
+          <Stack.Protected guard={!onboarded}>
+            <Stack.Screen name="welcome" />
+          </Stack.Protected>
+          <Stack.Protected guard={onboarded && status === 'signedOut'}>
+            <Stack.Screen name="(auth)" />
+          </Stack.Protected>
+          <Stack.Protected guard={onboarded && status === 'signedIn'}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="review"
+              options={{
+                headerShown: true,
+                title: 'Review medicines',
+                headerStyle: { backgroundColor: colors.surface },
+                headerTintColor: colors.text,
+              }}
+            />
+          </Stack.Protected>
+        </Stack>
+      )}
     </>
   );
 }
@@ -31,7 +82,11 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <OnboardingProvider>
-      <RootStack />
+      <AuthProvider>
+        <PrescriptionProvider>
+          <RootStack />
+        </PrescriptionProvider>
+      </AuthProvider>
     </OnboardingProvider>
   );
 }

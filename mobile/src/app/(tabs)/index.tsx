@@ -4,10 +4,13 @@ import { View } from 'react-native';
 
 import { ServerStatusCard } from '@/components/ServerStatusCard';
 import { AppText, Card, IconBadge, Notice, Screen } from '@/components/ui';
+import { useAuth } from '@/state/auth';
 import { spacing, useTheme } from '@/theme';
 
 export default function Home() {
   const { colors } = useTheme();
+  const { user } = useAuth();
+  const firstName = user?.full_name.split(' ')[0];
   const actions = [
     {
       icon: 'scan',
@@ -26,7 +29,7 @@ export default function Home() {
   return (
     <Screen>
       <View style={{ gap: spacing.xs }}>
-        <AppText variant="title">Namaste 👋</AppText>
+        <AppText variant="title">{firstName ? `Namaste, ${firstName}` : 'Namaste'}</AppText>
         <AppText muted>What would you like to do today?</AppText>
       </View>
 

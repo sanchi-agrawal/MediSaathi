@@ -7,7 +7,9 @@ import { checkWriteAccess } from '@/api/health';
 import { ServerStatusCard } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
 import { API_BASE_URL, API_ORIGIN } from '@/config';
+import { useAuth } from '@/state/auth';
 import { useOnboarding } from '@/state/onboarding';
+import { usePrescription } from '@/state/prescription';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -18,9 +20,15 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+const time = (unixSeconds: number) =>
+  new Date(unixSeconds * 1000).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
+
 export default function Profile() {
+  const { user, restoredOnLaunch, signOut } = useAuth();
+  const { clear } = usePrescription();
   const { reset } = useOnboarding();
   const [checking, setChecking] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
   async function runCheck() {
@@ -40,10 +48,36 @@ export default function Profile() {
     }
   }
 
+  async function handleSignOut() {
+    setSigningOut(true);
+    clear();
+    try {
+      await signOut();
+    } catch {
+      // Signed out on this phone regardless; the server session expires on its own.
+    }
+  }
+
   return (
     <Screen>
       <AppText variant="title">Profile</AppText>
-      <Notice tone="info">Sign-in and account settings arrive in the next update.</Notice>
+
+      {user && (
+        <Card>
+          <AppText variant="heading">{user.full_name}</AppText>
+          <AppText muted>{user.email}</AppText>
+          <Row
+            label="This session"
+            value={
+              restoredOnLaunch
+                ? 'Restored automatically when the app opened (saved sign-in)'
+                : 'Signed in on this launch'
+            }
+          />
+          <Row label="Session ends" value={time(user.expires_at)} />
+          <Button title="Sign out" variant="secondary" icon="log-out" loading={signingOut} onPress={() => void handleSignOut()} />
+        </Card>
+      )}
 
       <AppText variant="heading">Connection</AppText>
       <ServerStatusCard />
