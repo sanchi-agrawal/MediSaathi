@@ -1,5 +1,6 @@
 // Local-account endpoints (api/local_auth.py). The session token lives only in
-// the HttpOnly cookie that Android's native cookie store keeps for us.
+// the HttpOnly cookie that Android's native cookie store keeps for us; the app
+// never reads or stores it.
 import { apiRequest } from './client';
 import { ApiError } from './errors';
 
@@ -48,6 +49,6 @@ export async function signup(fullName: string, email: string, password: string):
   );
 }
 
-export async function logout(): Promise<void> {
-  await apiRequest('/api/local-auth/logout', { method: 'POST', body: {} });
+export async function logout(timeoutMs?: number): Promise<void> {
+  await apiRequest('/api/local-auth/logout', { method: 'POST', body: {}, timeoutMs });
 }

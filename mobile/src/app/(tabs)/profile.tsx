@@ -1,16 +1,15 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ApiError, userMessage } from '@/api/errors';
 import { checkWriteAccess } from '@/api/health';
 import { ServerStatusCard } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
 import { API_BASE_URL, API_ORIGIN } from '@/config';
-import { cancelAllReminders } from '@/lib/reminders';
 import { useAuth } from '@/state/auth';
 import { useOnboarding } from '@/state/onboarding';
-import { usePrescription } from '@/state/prescription';
+import { useSignOut } from '@/hooks/useSignOut';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -21,15 +20,21 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+const SESSION_TEXT = {
+  checking: 'Checking with the server…',
+  waking: 'Waking up the server…',
+  expired: 'Ended. Sign in again to scan (planner still works).',
+  unreachable: "Server can't be reached (planner still works).",
+} as const;
+
 const time = (unixSeconds: number) =>
   new Date(unixSeconds * 1000).toLocaleString(undefined, { hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
 
 export default function Profile() {
-  const { user, restoredOnLaunch, signOut } = useAuth();
-  const { clear } = usePrescription();
+  const { user, restoredOnLaunch, session } = useAuth();
+  const { confirmSignOut, signingOut } = useSignOut();
   const { reset } = useOnboarding();
   const [checking, setChecking] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [result, setResult] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
 
   async function runCheck() {
@@ -49,25 +54,6 @@ export default function Profile() {
     }
   }
 
-  function confirmSignOut() {
-    Alert.alert('Sign out?', 'Medicine reminders on this phone will stop until you sign in again.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => void handleSignOut() },
-    ]);
-  }
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    clear();
-    // Reminders show medicine names, so don't leave them running for the next person.
-    await cancelAllReminders().catch(() => {});
-    try {
-      await signOut();
-    } catch {
-      // Signed out on this phone regardless; the server session expires on its own.
-    }
-  }
-
   return (
     <Screen>
       <AppText variant="title">Profile</AppText>
@@ -79,12 +65,14 @@ export default function Profile() {
           <Row
             label="This session"
             value={
-              restoredOnLaunch
-                ? 'Restored automatically when the app opened (saved sign-in)'
-                : 'Signed in on this launch'
+              session !== 'active'
+                ? SESSION_TEXT[session]
+                : restoredOnLaunch
+                  ? 'Restored automatically when the app opened (saved sign-in)'
+                  : 'Signed in on this launch'
             }
           />
-          <Row label="Session ends" value={time(user.expires_at)} />
+          {session === 'active' && user.expires_at > 0 && <Row label="Session ends" value={time(user.expires_at)} />}
           <Button title="Sign out" variant="secondary" icon="log-out" loading={signingOut} onPress={confirmSignOut} />
         </Card>
       )}

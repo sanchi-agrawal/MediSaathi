@@ -11,7 +11,11 @@ import * as reminders from '@/lib/reminders';
 import type { ReminderPermissions, SyncResult } from '@/lib/reminders';
 import { useAuth } from './auth';
 
-const storageKey = (userId: string) => `medisaathi.plans.v1:${userId}`;
+// Keyed by the account's email (lower-cased), so plans survive the demo
+// server forgetting the account and giving it a new id.
+const storageKey = (accountKey: string) => `medisaathi.plans.v2:${accountKey}`;
+// Phase 3 builds keyed plans by server user id.
+const legacyKey = (userId: string) => `medisaathi.plans.v1:${userId}`;
 const RESYNC_AFTER_MS = 30 * 60 * 1000;
 
 function timeZoneKey() {
@@ -40,18 +44,25 @@ interface PlannerState {
 
 const Ctx = createContext<PlannerState | null>(null);
 
-/** Remounts per account, like the prescription state. */
+/** Remounts per account. Works without the server: everything here is on the phone. */
 export function PlannerProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const { accountKey, user } = useAuth();
   return (
-    <AccountPlannerProvider key={userId ?? 'signed-out'} userId={userId}>
+    <AccountPlannerProvider key={accountKey ?? 'signed-out'} userId={accountKey} legacyId={user?.id ?? null}>
       {children}
     </AccountPlannerProvider>
   );
 }
 
-function AccountPlannerProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
+function AccountPlannerProvider({
+  userId,
+  legacyId,
+  children,
+}: {
+  userId: string | null;
+  legacyId: string | null;
+  children: ReactNode;
+}) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -64,6 +75,7 @@ function AccountPlannerProvider({ userId, children }: { userId: string | null; c
     setPermissionsState(next);
   }, []);
   const plansRef = useRef<Plan[]>([]);
+  const legacyIdRef = useRef(legacyId);
   // Syncs run one after another so cancel/schedule never interleave.
   const queue = useRef<Promise<void>>(Promise.resolve());
   const synced = useRef<{ at: number; zone: string } | null>(null);
@@ -99,7 +111,10 @@ function AccountPlannerProvider({ userId, children }: { userId: string | null; c
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
+    // Read once at mount; a later id change (account re-created) must not reload.
+    const oldKey = legacyIdRef.current ? legacyKey(legacyIdRef.current) : null;
     AsyncStorage.getItem(storageKey(userId))
+      .then((raw) => (raw === null && oldKey ? AsyncStorage.getItem(oldKey) : raw))
       .catch(() => null)
       .then((raw) => {
         if (cancelled) return;

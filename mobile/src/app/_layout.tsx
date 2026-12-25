@@ -9,7 +9,7 @@ import { PlannerProvider } from '@/state/planner';
 import { PrescriptionProvider } from '@/state/prescription';
 import { spacing, useTheme } from '@/theme';
 
-/** Shown while we wake the server and check for a saved session. */
+/** Only when no account is saved on this phone: wake the server before sign-in. */
 function Startup() {
   const { status, startupError, retryStartup } = useAuth();
   const { colors } = useTheme();
@@ -45,7 +45,7 @@ function RootStack() {
   const { colors, isDark } = useTheme();
 
   // Wait for the stored flag so the welcome screen doesn't flash.
-  if (loading) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  if (loading || status === 'loading') return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   const starting = status === 'starting' || status === 'waking' || status === 'offline';
   const header = { headerShown: true, headerStyle: { backgroundColor: colors.surface }, headerTintColor: colors.text };
 
@@ -67,6 +67,7 @@ function RootStack() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="review" options={{ ...header, title: 'Review medicines' }} />
             <Stack.Screen name="plan-editor" options={{ ...header, title: 'Medicine' }} />
+            <Stack.Screen name="sign-in-again" options={{ ...header, title: 'Sign in again' }} />
           </Stack.Protected>
         </Stack>
       )}

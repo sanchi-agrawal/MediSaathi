@@ -5,7 +5,9 @@ import { Image, View } from 'react-native';
 import { ApiError, userMessage } from '@/api/errors';
 import type { InstructionSnapshot, MedicineForm, MedicineRecord, MedicineSnapshot, ReviewRequirement } from '@/api/prescriptions';
 import { Checkbox, ChipGroup, TextField } from '@/components/form';
+import { NeedsServer } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
+import { useAuth } from '@/state/auth';
 import { usePrescription } from '@/state/prescription';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -32,7 +34,7 @@ const FORM_OPTIONS: { value: FormChoice; label: string }[] = [
 
 type TextKey = 'name' | 'salt' | 'strength' | 'frequency_pattern' | 'timing';
 
-export default function Review() {
+function ReviewContent() {
   const { medicines, instructions, active, expired, retryReading, clear } = usePrescription();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -279,4 +281,16 @@ function ReviewForm({
       {confirmed && <Button title="Scan another prescription" variant="secondary" icon="scan" onPress={() => { clear(); router.back(); }} />}
     </Screen>
   );
+}
+
+export default function Review() {
+  const { session } = useAuth();
+  if (session !== 'active') {
+    return (
+      <Screen>
+        <NeedsServer>{null}</NeedsServer>
+      </Screen>
+    );
+  }
+  return <ReviewContent />;
 }

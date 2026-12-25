@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Linking, View } from 'react-native';
 
 import { userMessage } from '@/api/errors';
+import { NeedsServer } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
+import { useAuth } from '@/state/auth';
 import { usePrescription, WORKSPACE_TTL_MS, type ScanStep } from '@/state/prescription';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -35,7 +37,7 @@ function useElapsedSeconds(running: boolean) {
   return seconds;
 }
 
-export default function Scan() {
+function ScanContent() {
   const { active, medicines, expired, restoring, scan, clear } = usePrescription();
   const { colors } = useTheme();
   const [picked, setPicked] = useState<Picked | null>(null);
@@ -156,4 +158,16 @@ export default function Scan() {
       <Notice tone="info">Handwriting is hard to read, even for AI. You will check every medicine before it is used.</Notice>
     </Screen>
   );
+}
+
+export default function Scan() {
+  const { session } = useAuth();
+  if (session !== 'active') {
+    return (
+      <Screen>
+        <NeedsServer title="Scan a prescription">{null}</NeedsServer>
+      </Screen>
+    );
+  }
+  return <ScanContent />;
 }

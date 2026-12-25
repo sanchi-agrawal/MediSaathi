@@ -11,7 +11,7 @@ import { useAuth } from '@/state/auth';
 import { spacing, useTheme } from '@/theme';
 
 export default function SignIn() {
-  const { signIn, notice } = useAuth();
+  const { signIn } = useAuth();
   const { colors } = useTheme();
   const cooldown = useRateLimitCooldown();
   const [email, setEmail] = useState('');
@@ -19,6 +19,7 @@ export default function SignIn() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [waking, setWaking] = useState(false);
 
   async function submit() {
     setError(null);
@@ -30,13 +31,14 @@ export default function SignIn() {
     }
     setBusy(true);
     try {
-      await signIn(email, password);
+      await signIn(email, password, () => setWaking(true));
     } catch (e) {
       if (e instanceof ApiError && e.category === 'rate_limited') cooldown.start();
       setError(userMessage(e));
       setPassword('');
     } finally {
       setBusy(false);
+      setWaking(false);
     }
   }
 
@@ -46,8 +48,6 @@ export default function SignIn() {
         <AppText variant="title">Welcome back</AppText>
         <AppText muted>Sign in to scan prescriptions and plan your medicines.</AppText>
       </View>
-
-      {notice && <Notice tone="warning">{notice}</Notice>}
 
       <TextField
         label="Email"
@@ -72,6 +72,11 @@ export default function SignIn() {
       />
 
       {error && <Notice tone="danger">{error}</Notice>}
+      {waking && busy && (
+        <Notice tone="info" title="Waking up the server…">
+          The free server sleeps when idle. This can take up to a minute; please keep the app open.
+        </Notice>
+      )}
 
       <Button
         title={cooldown.coolingDown ? `Try again in ${cooldown.secondsLeft}s` : 'Sign in'}

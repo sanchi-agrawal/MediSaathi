@@ -47,18 +47,26 @@ function needsReading(status: api.Status) {
   return status === 'not_requested' || status === 'failed';
 }
 
-/** Remounts per account, so each signed-in user starts with fresh state. */
+/** Remounts per account, so each account starts with fresh state. */
 export function PrescriptionProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const { accountKey, session } = useAuth();
   return (
-    <AccountPrescriptionProvider key={userId ?? 'signed-out'} userId={userId}>
+    <AccountPrescriptionProvider key={accountKey ?? 'signed-out'} userId={accountKey} online={session === 'active'}>
       {children}
     </AccountPrescriptionProvider>
   );
 }
 
-function AccountPrescriptionProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
+function AccountPrescriptionProvider({
+  userId,
+  online,
+  children,
+}: {
+  userId: string | null;
+  /** Server session usable. Without it we only read what is saved on the phone. */
+  online: boolean;
+  children: ReactNode;
+}) {
   const [active, setActive] = useState<ActiveRx | null>(null);
   const [medicines, setMedicines] = useState<MedicineSnapshot | null>(null);
   const [instructions, setInstructions] = useState<InstructionSnapshot | null>(null);
@@ -121,35 +129,61 @@ function AccountPrescriptionProvider({ userId, children }: { userId: string | nu
     [check],
   );
 
-  // Restore the saved prescription when a user signs in or the app starts.
+  // Read the saved prescription id from the phone (no server needed).
+  const [savedLoaded, setSavedLoaded] = useState(false);
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    (async () => {
-      const raw = await AsyncStorage.getItem(storageKey(userId)).catch(() => null);
-      const saved = raw ? (JSON.parse(raw) as ActiveRx) : null;
-      if (!saved || cancelled) return;
-      setActive(saved);
-      activeRef.current = saved;
-      setRestoring(true);
-      try {
-        await check(saved);
-      } catch {
-        // Offline: keep the saved id; the next action will check again.
-      } finally {
-        if (!cancelled) setRestoring(false);
-      }
-    })();
+    AsyncStorage.getItem(storageKey(userId))
+      .catch(() => null)
+      .then((raw) => {
+        if (cancelled) return;
+        let saved: ActiveRx | null = null;
+        try {
+          saved = raw ? (JSON.parse(raw) as ActiveRx) : null;
+        } catch {
+          // Unreadable: nothing to restore.
+        }
+        if (saved?.analysisId) {
+          setActive(saved);
+          activeRef.current = saved;
+        }
+        setSavedLoaded(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [userId, check]);
+  }, [userId]);
+
+  // Once the server session is usable, check that the prescription still exists.
+  useEffect(() => {
+    const expected = activeRef.current;
+    if (!online || !savedLoaded || !expected) return;
+    let cancelled = false;
+    // Deferred so no state is set synchronously inside the effect.
+    const timer = setTimeout(() => {
+      setRestoring(true);
+      check(expected)
+        .catch(() => {
+          // Unreachable: keep the saved id; the next action checks again.
+        })
+        .finally(() => !cancelled && setRestoring(false));
+    }, 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [online, savedLoaded, check]);
 
   // Coming back to the app after a while: is the prescription still there?
+  const onlineRef = useRef(online);
+  useEffect(() => {
+    onlineRef.current = online;
+  }, [online]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       const expected = activeRef.current;
-      if (state === 'active' && expected) check(expected).catch(() => {});
+      if (state === 'active' && expected && onlineRef.current) check(expected).catch(() => {});
     });
     return () => sub.remove();
   }, [check]);
