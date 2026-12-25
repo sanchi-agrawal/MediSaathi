@@ -2,12 +2,12 @@
 // it: reviewed facts and source links, or "identity uncertain" and nothing else.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { ApiError, userMessage } from '@/api/errors';
 import { getMedicineInfo, type MedicineInfo } from '@/api/medicineInfo';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
+import { AppText, Button, Card, EmptyState, LoadingRow, Notice, Screen } from '@/components/ui';
 import { httpsHost } from '@/lib/links';
 import { useAuth } from '@/state/auth';
 import { usePrescription } from '@/state/prescription';
@@ -99,7 +99,6 @@ function MedicineInfoContent() {
   const { medicines, expired, verify } = usePrescription();
   const { record } = useLocalSearchParams<{ record?: string }>();
   const [entries, setEntries] = useState<Record<number, Entry>>({});
-  const { colors } = useTheme();
 
   if (expired || !medicines?.confirmed || !medicines.records?.length) {
     return (
@@ -137,10 +136,7 @@ function MedicineInfoContent() {
           <Card key={index}>
             <AppText variant="heading">{`${med.name ?? 'Unnamed medicine'}${med.strength ? ` ${med.strength}` : ''}`}</AppText>
             {entry?.loading ? (
-              <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }} accessibilityLiveRegion="polite">
-                <ActivityIndicator color={colors.primary} />
-                <AppText muted>Looking up information…</AppText>
-              </View>
+              <LoadingRow text="Looking up information…" />
             ) : entry?.info ? (
               <InfoBody info={entry.info} />
             ) : (

@@ -29,7 +29,7 @@ function Startup() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background }}>
       <AppText variant="title">MediSaathi</AppText>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading" />
       <AppText muted style={{ textAlign: 'center' }} accessibilityLiveRegion="polite">
         {status === 'waking'
           ? 'Waking up the server… The free server sleeps when idle, so this can take up to a minute.'

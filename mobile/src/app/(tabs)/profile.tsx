@@ -7,7 +7,7 @@ import { checkWriteAccess } from '@/api/health';
 import { SwitchRow } from '@/components/form';
 import { ReminderReliability } from '@/components/ReminderReliability';
 import { ServerStatusCard } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
+import { AppText, Button, Card, DemoDisclaimer, Notice, Screen } from '@/components/ui';
 import { API_BASE_URL, API_ORIGIN } from '@/config';
 import { useAuth } from '@/state/auth';
 import { formatMoment } from '@/lib/format';
@@ -62,6 +62,7 @@ export default function Profile() {
   return (
     <Screen>
       <AppText variant="title">Profile</AppText>
+      <DemoDisclaimer />
 
       {user && (
         <Card>

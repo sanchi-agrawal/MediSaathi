@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 import { ReminderReliability } from '@/components/ReminderReliability';
-import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
+import { AppText, Button, Card, EmptyState, LoadingRow, Notice, Screen } from '@/components/ui';
 import { formatDate, formatMoment, formatTime } from '@/lib/format';
 import { dosesBetween, formatDose, lastDate, type Plan, type PlanStatus } from '@/lib/planner';
 import { sendTestReminder } from '@/lib/reminders';
@@ -153,7 +153,6 @@ function PlanCard({ plan, status, notificationsOn }: { plan: Plan; status?: Plan
 export default function Planner() {
   const { plans, loaded, syncing, syncError, lastSync, permissions, resync } = usePlanner();
   const { medicines } = usePrescription();
-  const { colors } = useTheme();
   const notificationsOn = permissions?.notifications === 'granted';
 
   // Confirmed prescription medicines that are not in the planner yet.
@@ -167,9 +166,7 @@ export default function Planner() {
   if (!loaded) {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <LoadingRow text="Loading your planner…" />
       </Screen>
     );
   }

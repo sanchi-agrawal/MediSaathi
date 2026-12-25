@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -8,11 +8,10 @@ import { TextField } from '@/components/form';
 import { AppText, Button, Notice, Screen } from '@/components/ui';
 import { useRateLimitCooldown } from '@/hooks/useRateLimitCooldown';
 import { useAuth } from '@/state/auth';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 
 export default function SignIn() {
   const { signIn } = useAuth();
-  const { colors } = useTheme();
   const cooldown = useRateLimitCooldown();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -85,11 +84,9 @@ export default function SignIn() {
         disabled={cooldown.coolingDown}
       />
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }}>
+      <View style={{ alignItems: 'center' }}>
         <AppText muted>New to MediSaathi?</AppText>
-        <Link href="/sign-up" replace accessibilityRole="link">
-          <AppText variant="label" color={colors.primary}>Create an account</AppText>
-        </Link>
+        <Button title="Create an account" variant="ghost" onPress={() => router.replace('/sign-up')} />
       </View>
 
       <Notice tone="info">

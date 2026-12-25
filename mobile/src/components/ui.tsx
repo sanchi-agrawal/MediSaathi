@@ -87,7 +87,7 @@ export function Button({
       ) : (
         <>
           {icon && <Ionicons name={icon} size={20} color={fg} />}
-          <Text style={[type.label, { color: fg }]}>{title}</Text>
+          <Text style={[type.label, { color: fg, flexShrink: 1, textAlign: 'center' }]}>{title}</Text>
         </>
       )}
     </Pressable>
@@ -146,6 +146,29 @@ export function EmptyState({ icon, title, message, children }: { icon: IconName;
   );
 }
 
+/** Spinner with text, announced to screen readers. */
+export function LoadingRow({ text, detail }: { text: string; detail?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.loadingRow} accessible accessibilityLabel={detail ? `${text} ${detail}` : text} accessibilityLiveRegion="polite">
+      <ActivityIndicator color={colors.primary} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="label">{text}</AppText>
+        {detail && <AppText variant="caption" muted>{detail}</AppText>}
+      </View>
+    </View>
+  );
+}
+
+/** Shown on first launch and in Profile. */
+export function DemoDisclaimer() {
+  return (
+    <Notice tone="warning" title="Not medical advice">
+      Reminder and information tool, not medical advice. Use fictional data in this demo.
+    </Notice>
+  );
+}
+
 export function IconBadge({ icon }: { icon: IconName }) {
   const { colors } = useTheme();
   return (
@@ -162,6 +185,7 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -171,5 +195,6 @@ const styles = StyleSheet.create({
   notice: { flexDirection: 'row', gap: spacing.md, padding: spacing.md, borderRadius: radius.md },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
+  loadingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH_TARGET },
   iconBadge: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
 });

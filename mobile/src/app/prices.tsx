@@ -2,16 +2,16 @@
 // no ranking, no "cheapest" and no comparison (the server sends
 // comparisons_enabled: false). Links open only on approved pharmacy sites.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { userMessage } from '@/api/errors';
 import { getListings, searchListings, type ListedMedicine, type ListingResult } from '@/api/pricing';
 import { TextField } from '@/components/form';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
+import { AppText, Button, Card, EmptyState, LoadingRow, Notice, Screen } from '@/components/ui';
 import { httpsHost, isPharmacyListingUrl } from '@/lib/links';
 import { useAuth } from '@/state/auth';
-import { spacing, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 const WARNING_TEXT: Record<string, string> = {
   collection_date_missing: 'Date recorded: unknown',
@@ -24,16 +24,6 @@ const WARNING_TEXT: Record<string, string> = {
 
 const rupees = (value: string | null) => (value === null ? 'not recorded' : `₹${value}`);
 const describe = (m: ListedMedicine) => [m.strength, m.form, m.composition].filter(Boolean).join(' · ');
-
-function Loading({ text }: { text: string }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={colors.primary} />
-      <AppText muted>{text}</AppText>
-    </View>
-  );
-}
 
 function Listings({ item, onBack }: { item: ListedMedicine; onBack: () => void }) {
   const { colors } = useTheme();
@@ -74,7 +64,7 @@ function Listings({ item, onBack }: { item: ListedMedicine; onBack: () => void }
           />
         </Notice>
       ) : !result ? (
-        <Loading text="Loading listings…" />
+        <LoadingRow text="Loading listings…" />
       ) : result.listings.length === 0 ? (
         <EmptyState icon="pricetag" title="No listings recorded" message="There are no recorded pharmacy listings for this medicine." />
       ) : (
@@ -159,7 +149,7 @@ function PricesContent() {
       <Button title="Search" icon="search" variant="secondary" loading={searching} onPress={search} />
       {error && <Notice tone="danger">{error}</Notice>}
       {searching && !items ? (
-        <Loading text="Loading medicines…" />
+        <LoadingRow text="Loading medicines…" />
       ) : items && items.length === 0 ? (
         <EmptyState icon="search" title="No medicines found" message="Try a shorter name or the ingredient, like paracetamol." />
       ) : (

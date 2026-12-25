@@ -10,7 +10,7 @@ import { formatDate, formatTime } from '@/lib/format';
 import { addDays, formatDose, lastDate, toDateString, UNITS, type Plan, type PlanSource, type Unit } from '@/lib/planner';
 import { usePlanner } from '@/state/planner';
 import { usePrescription } from '@/state/prescription';
-import { radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, TOUCH_TARGET, useTheme } from '@/theme';
 
 type Prefillable = 'name' | 'strength' | 'days';
 const PREFILL_LABEL: Record<Prefillable, string> = { name: 'medicine name', strength: 'strength', days: 'duration' };
@@ -215,7 +215,7 @@ function EditorForm({
               onPress={() => setTimes((list) => list.filter((x) => x !== t))}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${formatTime(t)}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
               <AppText variant="label" color={colors.primary}>{formatTime(t)}</AppText>
               <Ionicons name="close" size={18} color={colors.primary} />
             </Pressable>

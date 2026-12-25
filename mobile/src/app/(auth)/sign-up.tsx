@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { TextField } from '@/components/form';
 import { AppText, Button, Notice, Screen } from '@/components/ui';
 import { useRateLimitCooldown } from '@/hooks/useRateLimitCooldown';
 import { useAuth } from '@/state/auth';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 
 type Errors = Partial<Record<'name' | 'email' | 'password' | 'confirm', string>>;
 
@@ -24,7 +24,6 @@ function validate(name: string, email: string, password: string, confirm: string
 
 export default function SignUp() {
   const { signUp } = useAuth();
-  const { colors } = useTheme();
   const cooldown = useRateLimitCooldown();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -108,11 +107,9 @@ export default function SignUp() {
         disabled={cooldown.coolingDown}
       />
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }}>
+      <View style={{ alignItems: 'center' }}>
         <AppText muted>Already have an account?</AppText>
-        <Link href="/sign-in" replace accessibilityRole="link">
-          <AppText variant="label" color={colors.primary}>Sign in</AppText>
-        </Link>
+        <Button title="Sign in" variant="ghost" onPress={() => router.replace('/sign-in')} />
       </View>
 
       <Notice tone="info">

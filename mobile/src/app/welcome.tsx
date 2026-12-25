@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, Button, IconBadge, Notice, Screen } from '@/components/ui';
+import { AppText, Button, DemoDisclaimer, IconBadge, Screen } from '@/components/ui';
 import { useOnboarding } from '@/state/onboarding';
 import { spacing } from '@/theme';
 
@@ -33,9 +33,8 @@ export default function Welcome() {
         ))}
       </View>
 
-      <Notice tone="warning" title="Not medical advice">
-        {"MediSaathi is a reminder and information tool. Always follow your doctor's and pharmacist's instructions."}
-      </Notice>
+      <DemoDisclaimer />
+      <AppText variant="caption" muted>{"Always follow your doctor's and pharmacist's instructions."}</AppText>
 
       <View style={{ flex: 1 }} />
       <Button title="Get started" icon="arrow-forward" onPress={complete} />

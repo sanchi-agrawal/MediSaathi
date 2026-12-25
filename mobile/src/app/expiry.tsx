@@ -2,7 +2,7 @@
 // expiry status. The app shows dates only as printed or as the server read
 // them, and never works out an expiry itself.
 import { useState } from 'react';
-import { ActivityIndicator, Image, Linking, View } from 'react-native';
+import { Image, Linking } from 'react-native';
 
 import { ApiError, userMessage } from '@/api/errors';
 import {
@@ -19,13 +19,13 @@ import {
 } from '@/api/strips';
 import { Checkbox, ChipGroup, TextField } from '@/components/form';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
+import { AppText, Button, Card, LoadingRow, Notice, Screen } from '@/components/ui';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { prepareImage } from '@/lib/image';
 import { formatDate } from '@/lib/format';
 import { useAuth } from '@/state/auth';
-import { radius, spacing, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 
 const KIND_LABEL: Record<LabelKind, string> = {
   expiry: 'Expiry date',
@@ -206,13 +206,7 @@ function ExpiryContent() {
     const text = step === 'preparing' ? 'Preparing your photo…' : step === 'uploading' ? 'Uploading securely…' : 'Reading the strip… (AI, usually 5 to 20 seconds)';
     return (
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
-          <ActivityIndicator color={colors.primary} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="label">{text}</AppText>
-            <AppText variant="caption" muted>{`${elapsed}s elapsed`}</AppText>
-          </View>
-        </View>
+        <LoadingRow text={text} detail={`${elapsed}s elapsed`} />
       </Card>
     );
   }

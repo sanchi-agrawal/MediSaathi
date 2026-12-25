@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Image, Linking, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
 
 import { userMessage } from '@/api/errors';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
+import { AppText, Button, Card, LoadingRow, Notice, Screen } from '@/components/ui';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { useAuth } from '@/state/auth';
@@ -48,10 +48,7 @@ function ScanContent() {
   if (restoring) {
     return (
       <Screen>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
-          <ActivityIndicator color={colors.primary} />
-          <AppText muted>Checking your last prescription…</AppText>
-        </View>
+        <LoadingRow text="Checking your last prescription…" />
       </Screen>
     );
   }
@@ -95,13 +92,7 @@ function ScanContent() {
 
           {step ? (
             <Card>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
-                <ActivityIndicator color={colors.primary} />
-                <View style={{ flex: 1 }}>
-                  <AppText variant="label">{STEP_TEXT[step]}</AppText>
-                  <AppText variant="caption" muted>{elapsed}s elapsed</AppText>
-                </View>
-              </View>
+              <LoadingRow text={STEP_TEXT[step]} detail={`${elapsed}s elapsed`} />
             </Card>
           ) : (
             <View style={{ gap: spacing.sm }}>

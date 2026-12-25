@@ -2,15 +2,14 @@
 // The planner never uses these: it works without the server.
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAuth } from '@/state/auth';
-import { spacing, useTheme } from '@/theme';
-import { AppText, Button, Card, Notice } from './ui';
+import { spacing } from '@/theme';
+import { AppText, Button, Card, LoadingRow, Notice } from './ui';
 
 export function ServerStatusCard({ compact = false }: { compact?: boolean }) {
   const { session, sessionError, health, reconnect } = useAuth();
-  const { colors } = useTheme();
 
   if (session === 'active') {
     if (compact) return null;
@@ -49,17 +48,14 @@ export function ServerStatusCard({ compact = false }: { compact?: boolean }) {
 
   return (
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }} accessibilityLiveRegion="polite">
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Connecting" />
-        <View style={{ flex: 1, gap: 2 }}>
-          <AppText variant="label">{session === 'waking' ? 'Waking up the server…' : 'Connecting to the server…'}</AppText>
-          <AppText variant="caption" muted>
-            {session === 'waking'
-              ? 'The free server sleeps when idle, so the first start can take up to a minute. Your planner works meanwhile.'
-              : 'Your planner works meanwhile.'}
-          </AppText>
-        </View>
-      </View>
+      <LoadingRow
+        text={session === 'waking' ? 'Waking up the server…' : 'Connecting to the server…'}
+        detail={
+          session === 'waking'
+            ? 'The free server sleeps when idle, so the first start can take up to a minute. Your planner works meanwhile.'
+            : 'Your planner works meanwhile.'
+        }
+      />
     </Card>
   );
 }
