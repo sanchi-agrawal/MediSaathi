@@ -1,12 +1,13 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { ApiError, userMessage } from '@/api/errors';
 import { checkWriteAccess } from '@/api/health';
 import { ServerStatusCard } from '@/components/ServerStatusCard';
 import { AppText, Button, Card, Notice, Screen } from '@/components/ui';
 import { API_BASE_URL, API_ORIGIN } from '@/config';
+import { cancelAllReminders } from '@/lib/reminders';
 import { useAuth } from '@/state/auth';
 import { useOnboarding } from '@/state/onboarding';
 import { usePrescription } from '@/state/prescription';
@@ -48,9 +49,18 @@ export default function Profile() {
     }
   }
 
+  function confirmSignOut() {
+    Alert.alert('Sign out?', 'Medicine reminders on this phone will stop until you sign in again.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign out', style: 'destructive', onPress: () => void handleSignOut() },
+    ]);
+  }
+
   async function handleSignOut() {
     setSigningOut(true);
     clear();
+    // Reminders show medicine names, so don't leave them running for the next person.
+    await cancelAllReminders().catch(() => {});
     try {
       await signOut();
     } catch {
@@ -75,7 +85,7 @@ export default function Profile() {
             }
           />
           <Row label="Session ends" value={time(user.expires_at)} />
-          <Button title="Sign out" variant="secondary" icon="log-out" loading={signingOut} onPress={() => void handleSignOut()} />
+          <Button title="Sign out" variant="secondary" icon="log-out" loading={signingOut} onPress={confirmSignOut} />
         </Card>
       )}
 

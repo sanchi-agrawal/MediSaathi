@@ -17,7 +17,10 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.medisaathi.app"
+      "package": "com.medisaathi.app",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -30,6 +33,13 @@
           "cameraPermission": "MediSaathi uses the camera to photograph your prescription.",
           "photosPermission": "MediSaathi opens your photos so you can choose a prescription image.",
           "microphonePermission": false
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#0F766E"
         }
       ]
     ],

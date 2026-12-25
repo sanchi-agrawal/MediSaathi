@@ -174,9 +174,12 @@ function ReviewForm({
       )}
 
       {confirmed ? (
-        <Notice tone="success" title="Medicines confirmed">
-          Next you will be able to add them to your planner with reminders (coming in the next update).
-        </Notice>
+        <>
+          <Notice tone="success" title="Medicines confirmed">
+            Add them to your planner to get reminders. You will choose the dose and times for each one.
+          </Notice>
+          <Button title="Add medicines to planner" icon="calendar" onPress={() => router.navigate('/planner')} />
+        </>
       ) : (
         <Notice tone="info" title="Check each medicine against your prescription">
           {"Fix anything the AI got wrong. Leave a field empty if it isn't written on the prescription. Don't guess."}

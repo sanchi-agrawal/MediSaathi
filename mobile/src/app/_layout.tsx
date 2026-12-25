@@ -5,6 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { AppText, Button, Notice, Screen } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/state/auth';
 import { OnboardingProvider, useOnboarding } from '@/state/onboarding';
+import { PlannerProvider } from '@/state/planner';
 import { PrescriptionProvider } from '@/state/prescription';
 import { spacing, useTheme } from '@/theme';
 
@@ -46,6 +47,7 @@ function RootStack() {
   // Wait for the stored flag so the welcome screen doesn't flash.
   if (loading) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   const starting = status === 'starting' || status === 'waking' || status === 'offline';
+  const header = { headerShown: true, headerStyle: { backgroundColor: colors.surface }, headerTintColor: colors.text };
 
   return (
     <>
@@ -63,15 +65,8 @@ function RootStack() {
           </Stack.Protected>
           <Stack.Protected guard={onboarded && status === 'signedIn'}>
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="review"
-              options={{
-                headerShown: true,
-                title: 'Review medicines',
-                headerStyle: { backgroundColor: colors.surface },
-                headerTintColor: colors.text,
-              }}
-            />
+            <Stack.Screen name="review" options={{ ...header, title: 'Review medicines' }} />
+            <Stack.Screen name="plan-editor" options={{ ...header, title: 'Medicine' }} />
           </Stack.Protected>
         </Stack>
       )}
@@ -84,7 +79,9 @@ export default function RootLayout() {
     <OnboardingProvider>
       <AuthProvider>
         <PrescriptionProvider>
-          <RootStack />
+          <PlannerProvider>
+            <RootStack />
+          </PlannerProvider>
         </PrescriptionProvider>
       </AuthProvider>
     </OnboardingProvider>
