@@ -119,7 +119,7 @@ function PlanCard({ plan, status, notificationsOn }: { plan: Plan; status?: Plan
   return (
     <Card>
       <AppText variant="heading">{plan.name}{plan.strength ? ` ${plan.strength}` : ''}</AppText>
-      {plan.source && <AppText variant="caption" color={colors.info}>From your prescription</AppText>}
+      {plan.source && <AppText variant="caption" color={colors.blue}>From your prescription</AppText>}
       <AppText>{formatDose(plan.doseAmount, plan.doseUnit)} at {plan.times.map(formatTime).join(', ')}</AppText>
       <AppText variant="caption" muted>
         {formatDate(plan.startDate)} to {formatDate(lastDate(plan))} ({plan.days} days)

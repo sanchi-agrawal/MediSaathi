@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { ServerStatusCard } from '@/components/ServerStatusCard';
 import { AppText, Card, IconBadge, Notice, Screen } from '@/components/ui';
 import { useAuth } from '@/state/auth';
 import { spacing, useTheme } from '@/theme';
+import { Icon } from '@/components/Icon';
 
 export default function Home() {
   const { colors } = useTheme();
@@ -61,7 +61,7 @@ export default function Home() {
               <AppText variant="subheading">{action.title}</AppText>
               <AppText variant="caption" muted>{action.text}</AppText>
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            <Icon name="chevron-forward" size={20} color={colors.textMuted} />
           </View>
         </Card>
       ))}

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -11,6 +10,7 @@ import { addDays, formatDose, lastDate, toDateString, UNITS, type Plan, type Pla
 import { usePlanner } from '@/state/planner';
 import { usePrescription } from '@/state/prescription';
 import { radius, spacing, TOUCH_TARGET, useTheme } from '@/theme';
+import { Icon } from '@/components/Icon';
 
 type Prefillable = 'name' | 'strength' | 'days';
 const PREFILL_LABEL: Record<Prefillable, string> = { name: 'medicine name', strength: 'strength', days: 'duration' };
@@ -158,7 +158,7 @@ function EditorForm({
   const prescriptionTag = (field: Prefillable) =>
     fromPrescription(field) ? (
       <View style={{ gap: spacing.xs }}>
-        <AppText variant="caption" color={colors.info}>From your prescription</AppText>
+        <AppText variant="caption" color={colors.blue}>From your prescription</AppText>
         <Checkbox
           checked={confirmed[field]}
           onChange={(v) => setConfirmed((c) => ({ ...c, [field]: v }))}
@@ -217,7 +217,7 @@ function EditorForm({
               accessibilityLabel={`Remove ${formatTime(t)}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
               <AppText variant="label" color={colors.primary}>{formatTime(t)}</AppText>
-              <Ionicons name="close" size={18} color={colors.primary} />
+              <Icon name="close" size={18} color={colors.primary} />
             </Pressable>
           ))}
         </View>

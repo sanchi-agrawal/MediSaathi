@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
 import { radius, spacing, TOUCH_TARGET, type, useTheme } from '@/theme';
+import { Icon } from '@/components/Icon';
 import { AppText } from './ui';
 
 export function TextField({
@@ -44,7 +44,7 @@ export function Checkbox({ checked, onChange, label }: { checked: boolean; onCha
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       style={styles.checkRow}>
-      <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={26} color={checked ? colors.primary : colors.textMuted} />
+      <Icon name={checked ? 'square-check' : 'square'} size={24} color={checked ? colors.primary : colors.textMuted} />
       <AppText style={{ flex: 1 }}>{label}</AppText>
     </Pressable>
   );

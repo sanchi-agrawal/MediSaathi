@@ -1,11 +1,11 @@
 // Battery-saver guidance for phone makers known to delay or drop reminders.
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 
 import { detectMaker } from '@/lib/oem';
 import { openBatterySettings } from '@/lib/reminders';
 import { spacing, TOUCH_TARGET, useTheme } from '@/theme';
+import { Icon } from '@/components/Icon';
 import { AppText, Button, Card } from './ui';
 
 function phoneMaker() {
@@ -28,14 +28,14 @@ export function ReminderReliability() {
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`Keep reminders on time on your ${guide.label} phone`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH_TARGET }}>
-        <Ionicons name="battery-charging" size={24} color={colors.warning} />
+        <Icon name="battery-charging" size={22} color={colors.warning} />
         <View style={{ flex: 1 }}>
           <AppText variant="label">Keep reminders on time</AppText>
           <AppText variant="caption" muted>
             {`${guide.label} phones can delay reminders to save battery.`}
           </AppText>
         </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.textMuted} />
       </Pressable>
       {open && (
         <>
