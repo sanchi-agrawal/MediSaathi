@@ -105,10 +105,10 @@ function ReviewForm({ snapshot, onConfirmed, onError }: { snapshot: StripSnapsho
   return (
     <>
       <Card>
-        <AppText variant="subheading">Expiry as read from the photo</AppText>
+        <AppText variant="subheading" t>Expiry as read from the photo</AppText>
         <AppText>{p.raw_expiry_text ?? 'No expiry text found'}</AppText>
-        {p.expiry && <AppText variant="caption" muted>{`Read by the server as ${p.expiry.iso}`}</AppText>}
-        {p.issues.length > 0 && <AppText variant="caption" muted>{`Notes from the reader: ${p.issues.join(', ').replace(/_/g, ' ')}`}</AppText>}
+        {p.expiry && <AppText variant="caption" muted>{translate('Read by the server as {0}', [p.expiry.iso])}</AppText>}
+        {p.issues.length > 0 && <AppText variant="caption" muted>{translate('Notes from the reader: {0}', [p.issues.join(', ').replace(/_/g, ' ')])}</AppText>}
       </Card>
 
       <Notice tone="info">Check each detail against the strip and correct anything that is wrong. Type dates exactly as printed.</Notice>
@@ -119,7 +119,7 @@ function ReviewForm({ snapshot, onConfirmed, onError }: { snapshot: StripSnapsho
 
       {p.date_observations.map((o, i) => (
         <Card key={i}>
-          <AppText variant="subheading">{KIND_LABEL[o.label_kind]}</AppText>
+          <AppText variant="subheading">{translate(KIND_LABEL[o.label_kind])}</AppText>
           {o.uncertain && <Notice tone="warning">The reader was not sure about this date. Check it carefully.</Notice>}
           <TextField label="Label as printed (e.g. EXP.)" value={edits.date_observations[i].raw_label ?? ''} onChangeText={(t) => setObservation(i, { raw_label: orNull(t) })} />
           <TextField label="Date as printed (e.g. 12/2027)" value={edits.date_observations[i].raw_date_text ?? ''} onChangeText={(t) => setObservation(i, { raw_date_text: orNull(t) })} />
@@ -145,9 +145,9 @@ function Result({ snapshot, onEdit, onNew }: { snapshot: StripSnapshot; onEdit: 
       </Notice>
       <Card>
         {p?.medicine_name && <AppText variant="subheading">{p.medicine_name}</AppText>}
-        <AppText>{`Expiry you confirmed: ${p?.raw_expiry_text ?? 'none found'}`}</AppText>
-        {p?.batch_number && <AppText variant="caption" muted>{`Batch ${p.batch_number}`}</AppText>}
-        {status && <AppText variant="caption" muted>{`Checked by the server against ${formatDate(status.as_of)}.`}</AppText>}
+        <AppText>{translate('Expiry you confirmed: {0}', [p?.raw_expiry_text ?? translate('none found')])}</AppText>
+        {p?.batch_number && <AppText variant="caption" muted>{translate('Batch {0}', [p.batch_number])}</AppText>}
+        {status && <AppText variant="caption" muted>{translate('Checked by the server against {0}.', [formatDate(status.as_of)])}</AppText>}
       </Card>
       <Button title="Correct the details" icon="create" variant="secondary" onPress={onEdit} />
       <Button title="Check another strip" icon="camera" variant="ghost" onPress={onNew} />

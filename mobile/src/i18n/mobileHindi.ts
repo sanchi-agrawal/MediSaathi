@@ -217,4 +217,115 @@ export const mobileHindi: Record<string, string> = {
   // Pricing
   'Link not shown: not an approved pharmacy website.': 'लिंक नहीं दिखाया गया: यह स्वीकृत फ़ार्मेसी वेबसाइट नहीं है।',
   'Opens {0}. The price there may be different.': '{0} खुलेगा। वहाँ कीमत अलग हो सकती है।',
+  // Strings shown through variables or expressions (not seen by the coverage script)
+  'Welcome to MediSaathi!':
+    'MediSaathi में आपका स्वागत है!',
+  'Confirmed medicines':
+    'पुष्टि की गई दवाएँ',
+  'Medicines with reminders on this phone':
+    'इस फ़ोन पर रिमाइंडर वाली दवाएँ',
+  'Review and confirm your medicines':
+    'अपनी दवाओं की समीक्षा और पुष्टि करें',
+  'Exact timing can be turned on in the installed app (APK), not inside Expo Go.':
+    'सटीक समय इंस्टॉल किए गए ऐप (APK) में चालू हो सकता है, Expo Go में नहीं।',
+  'Exact timing is still off. Reminders will still arrive, possibly a little late.':
+    'सटीक समय अभी बंद है। रिमाइंडर फिर भी आएँगे, शायद थोड़ी देर से।',
+  'Test reminder coming in 10 seconds…':
+    'परीक्षण रिमाइंडर 10 सेकंड में आएगा…',
+  'Send a test reminder':
+    'एक परीक्षण रिमाइंडर भेजें',
+  'Time for your medicine':
+    'दवा का समय',
+  'Enter your full name (2–100 characters).':
+    'अपना पूरा नाम लिखें (2–100 अक्षर)।',
+  'Passwords must match.':
+    'पासवर्ड मेल खाने चाहिए।',
+  'Reminders say "Time for your medicine". Open the app to see which one.':
+    'रिमाइंडर में "दवा का समय" लिखा आता है। कौन-सी दवा है, यह देखने के लिए ऐप खोलें।',
+  'Reminders show the medicine name and dose, even on the lock screen.':
+    'रिमाइंडर में दवा का नाम और खुराक दिखती है, लॉक स्क्रीन पर भी।',
+  'Off (turn on in Schedule)':
+    'बंद (समय-सारणी में चालू करें)',
+  'Off: reminders may be a few minutes late':
+    'बंद: रिमाइंडर कुछ मिनट देर से आ सकते हैं',
+  'Restored automatically when the app opened (saved sign-in)':
+    'ऐप खुलने पर अपने-आप बहाल हुआ (सहेजा गया साइन-इन)',
+  'Signed in on this launch':
+    'इस बार ऐप खोलने पर साइन इन किया',
+  'Ended. Sign in again to scan (planner still works).':
+    'समाप्त। स्कैन के लिए फिर साइन इन करें (प्लानर अब भी काम करता है)।',
+  'Server can\'t be reached (planner still works).':
+    'सर्वर तक नहीं पहुँच पा रहे (प्लानर अब भी काम करता है)।',
+  'Checking with the server…':
+    'सर्वर से जाँच हो रही है…',
+  'Your account is saved on the MediSaathi server. Email ownership is not verified.':
+    'आपका खाता MediSaathi सर्वर पर सहेजा जाता है। ईमेल का सत्यापन नहीं होता।',
+  'Preparing your photo…':
+    'आपकी फ़ोटो तैयार हो रही है…',
+  'Expiry date':
+    'समाप्ति तिथि',
+  'Manufacturing date':
+    'निर्माण तिथि',
+  'Use before':
+    'इससे पहले उपयोग करें',
+  'Other date':
+    'अन्य तारीख',
+  'One medicine':
+    'एक दवा',
+  'Several medicines':
+    'कई दवाएँ',
+  'Not sure':
+    'पक्का नहीं',
+  'This medicine':
+    'यह दवा',
+  'By the date you confirmed, this medicine is past its expiry. Do not use it; ask a pharmacist how to dispose of it.':
+    'आपकी पुष्टि की गई तारीख के अनुसार यह दवा समाप्त हो चुकी है। इसका उपयोग न करें; इसे कैसे नष्ट करें, यह फ़ार्मासिस्ट से पूछें।',
+  'Not expired by date':
+    'तारीख के अनुसार समाप्त नहीं',
+  'By the date you confirmed, the expiry has not passed. This only compares dates: it does not show whether the medicine was stored properly.':
+    'आपकी पुष्टि की गई तारीख के अनुसार समाप्ति तिथि नहीं निकली है। यह केवल तारीखों की तुलना है: इससे यह पता नहीं चलता कि दवा ठीक से रखी गई थी या नहीं।',
+  'The server could not decide from the confirmed details (for example, the expiry is this month, or a date was marked "Not sure"). Check the pack or ask a pharmacist.':
+    'पुष्टि की गई जानकारी से सर्वर तय नहीं कर सका (जैसे समाप्ति इसी महीने है, या किसी तारीख को "पक्का नहीं" चुना गया)। पैक देखें या फ़ार्मासिस्ट से पूछें।',
+  'No expiry text found':
+    'समाप्ति का कोई पाठ नहीं मिला',
+  'This strip photo is no longer on the server (it keeps it for at most 30 minutes). Please take the photo again.':
+    'यह स्ट्रिप फ़ोटो अब सर्वर पर नहीं है (सर्वर इसे अधिकतम 30 मिनट रखता है)। कृपया फ़ोटो फिर लें।',
+  'Expiry as read from the photo':
+    'फ़ोटो से पढ़ी गई समाप्ति',
+  'Read by the server as {0}':
+    'सर्वर ने इसे {0} पढ़ा',
+  'Notes from the reader: {0}':
+    'पढ़ने वाले की टिप्पणियाँ: {0}',
+  'Expiry you confirmed: {0}':
+    'आपकी पुष्टि की गई समाप्ति: {0}',
+  'none found':
+    'कोई नहीं मिली',
+  'Batch {0}':
+    'बैच {0}',
+  'Checked by the server against {0}.':
+    'सर्वर ने {0} से मिलाकर जाँचा।',
+  'Retake photo':
+    'फ़ोटो फिर लें',
+  'Enter your password.':
+    'अपना पासवर्ड लिखें।',
+  'The server still has this account, so the password must be wrong. Try signing in again.':
+    'सर्वर पर यह खाता अब भी है, इसलिए पासवर्ड गलत होगा। फिर से साइन इन करें।',
+  'Enter a valid email and password.':
+    'सही ईमेल और पासवर्ड लिखें।',
+  'An account with this email already exists. Sign in instead.':
+    'इस ईमेल से खाता पहले से है। इसके बजाय साइन इन करें।',
+  'Email or password is incorrect.':
+    'ईमेल या पासवर्ड गलत है।',
+  'Too many attempts. Please try again later.':
+    'बहुत अधिक प्रयास हुए। कृपया बाद में फिर कोशिश करें।',
+  'Waking up the server… The free server sleeps when idle, so this can take up to a minute.':
+    'सर्वर चालू हो रहा है… मुफ़्त सर्वर खाली रहने पर सो जाता है, इसलिए इसमें एक मिनट तक लग सकता है।',
+  'Check your internet connection.':
+    'अपना इंटरनेट कनेक्शन जाँचें।',
+  'Connecting to the server…':
+    'सर्वर से जुड़ रहे हैं…',
+  'The free server sleeps when idle, so the first start can take up to a minute. Your planner works meanwhile.':
+    'मुफ़्त सर्वर खाली रहने पर सो जाता है, इसलिए पहली बार चालू होने में एक मिनट तक लग सकता है। तब तक आपका प्लानर काम करता है।',
+  'Your planner works meanwhile.':
+    'तब तक आपका प्लानर काम करता है।',
 };
