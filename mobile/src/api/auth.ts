@@ -10,6 +10,8 @@ export interface User {
   email: string;
   /** Unix seconds when the server session ends (8 hours after sign-in). */
   expires_at: number;
+  /** Unix seconds; returned by /me and /profile. */
+  created_at?: number;
 }
 
 function parseUser(value: unknown): User {
@@ -17,7 +19,13 @@ function parseUser(value: unknown): User {
   if (!u || typeof u.id !== 'string' || typeof u.full_name !== 'string' || typeof u.email !== 'string' || !Number.isFinite(u.expires_at)) {
     throw new ApiError('invalid_response', 'Invalid account response.');
   }
-  return { id: u.id, full_name: u.full_name, email: u.email, expires_at: u.expires_at as number };
+  return {
+    id: u.id,
+    full_name: u.full_name,
+    email: u.email,
+    expires_at: u.expires_at as number,
+    ...(Number.isFinite(u.created_at) ? { created_at: u.created_at as number } : {}),
+  };
 }
 
 // Same rules as the backend's pydantic models, so most mistakes are caught
@@ -52,3 +60,23 @@ export async function signup(fullName: string, email: string, password: string):
 export async function logout(timeoutMs?: number): Promise<void> {
   await apiRequest('/api/local-auth/logout', { method: 'POST', body: {}, timeoutMs });
 }
+
+// Settings (same endpoints and checks as the website's lib/localAccounts.ts).
+async function checked(path: string, body: unknown, flag: string): Promise<void> {
+  const r = await apiRequest<Record<string, unknown>>(`/api/local-auth/${path}`, { method: 'POST', body });
+  if (
+    r?.[flag] !== true ||
+    (['password_changed', 'account_deleted'].includes(flag) && r.signed_out !== true) ||
+    (flag === 'account_deleted' && r.medical_archives_deleted !== false)
+  ) {
+    throw new ApiError('invalid_response', 'Invalid settings response.');
+  }
+}
+
+export async function updateName(fullName: string): Promise<User> {
+  return parseUser(await apiRequest('/api/local-auth/profile', { method: 'POST', body: { full_name: fullName } }));
+}
+export const changePassword = (current_password: string, new_password: string) =>
+  checked('change-password', { current_password, new_password }, 'password_changed');
+export const deleteAccount = (current_password: string) => checked('delete-account', { current_password, confirm: true }, 'account_deleted');
+export const clearWorkspace = () => checked('clear-workspace', { confirm: true }, 'workspace_cleared');

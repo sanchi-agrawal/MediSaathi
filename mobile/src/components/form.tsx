@@ -1,51 +1,98 @@
+// Form controls styled like the website's label / input / checkbox rules in
+// styles.css. Labels are interface copy and are translated; typed values never are.
+import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
-import { radius, spacing, TOUCH_TARGET, type, useTheme } from '@/theme';
 import { Icon } from '@/components/Icon';
+import { useLanguage } from '@/i18n';
+import { FONT, radius, spacing, TOUCH_TARGET, useTheme } from '@/theme';
 import { AppText } from './ui';
 
 export function TextField({
   label,
   error,
   hint,
+  password,
   ...props
-}: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+}: TextInputProps & { label: string; error?: string | null; hint?: string; password?: boolean }) {
   const { colors } = useTheme();
+  const { t, language } = useLanguage();
+  const [show, setShow] = useState(false);
+  const name = t(label);
   return (
-    <View style={{ gap: spacing.xs }}>
-      <AppText variant="label">{label}</AppText>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        placeholderTextColor={colors.textMuted}
-        {...props}
-        style={[
-          styles.input,
-          type.body,
-          { color: colors.text, backgroundColor: colors.surface, borderColor: error ? colors.danger : colors.border },
-          props.style,
-        ]}
-      />
+    <View style={{ gap: 9 }}>
+      <AppText variant="label" color={colors.label}>
+        {name}
+      </AppText>
+      <View>
+        <TextInput
+          accessibilityLabel={name}
+          accessibilityHint={hint ? t(hint) : undefined}
+          placeholderTextColor={colors.textMuted}
+          {...props}
+          secureTextEntry={password ? !show : props.secureTextEntry}
+          style={[
+            styles.input,
+            {
+              fontFamily: FONT[language].regular,
+              color: colors.text,
+              backgroundColor: colors.surfaceMuted,
+              borderColor: error ? colors.errorBorder : colors.inputBorder,
+            },
+            password && { paddingRight: TOUCH_TARGET + 4 },
+            props.style,
+          ]}
+        />
+        {password && (
+          <Pressable
+            onPress={() => setShow(!show)}
+            accessibilityRole="button"
+            accessibilityLabel={t(show ? 'Hide password' : 'Show password')}
+            style={styles.eye}>
+            <Icon name={show ? 'eye-off' : 'eye'} size={18} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
       {error ? (
-        <AppText variant="caption" color={colors.danger}>{error}</AppText>
+        <AppText variant="caption" color={colors.errorText}>
+          {error}
+        </AppText>
       ) : hint ? (
-        <AppText variant="caption" muted>{hint}</AppText>
+        <AppText variant="caption" muted>
+          {t(hint)}
+        </AppText>
       ) : null}
     </View>
   );
 }
 
-export function Checkbox({ checked, onChange, label }: { checked: boolean; onChange: (value: boolean) => void; label: string }) {
+/** .checkbox-label: coral accent box + text. */
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
+  const text = t(label);
   return (
     <Pressable
       onPress={() => onChange(!checked)}
+      disabled={disabled}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      style={styles.checkRow}>
-      <Icon name={checked ? 'square-check' : 'square'} size={24} color={checked ? colors.primary : colors.textMuted} />
-      <AppText style={{ flex: 1 }}>{label}</AppText>
+      accessibilityState={{ checked, disabled: !!disabled }}
+      accessibilityLabel={text}
+      style={[styles.checkRow, disabled && { opacity: 0.55 }]}>
+      <Icon name={checked ? 'square-check' : 'square'} size={22} color={checked ? colors.primary : colors.textMuted} />
+      <AppText variant="caption" style={{ flex: 1 }}>
+        {text}
+      </AppText>
     </Pressable>
   );
 }
@@ -63,46 +110,61 @@ export function SwitchRow({
   onChange: (value: boolean) => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   return (
     <Pressable
       onPress={() => onChange(!value)}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
-      accessibilityLabel={label}
-      accessibilityHint={description}
+      accessibilityLabel={t(label)}
+      accessibilityHint={description ? t(description) : undefined}
       style={styles.checkRow}>
       <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="label">{label}</AppText>
-        {description && <AppText variant="caption" muted>{description}</AppText>}
+        <AppText variant="label">{t(label)}</AppText>
+        {description && (
+          <AppText variant="caption" muted>
+            {t(description)}
+          </AppText>
+        )}
       </View>
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ true: colors.primary, false: colors.border }}
-        thumbColor={colors.surface}
+        trackColor={{ true: colors.primary, false: colors.inputBorder }}
+        thumbColor="#ffffff"
         importantForAccessibility="no-hide-descendants"
       />
     </Pressable>
   );
 }
 
-/** A row of selectable chips, e.g. medicine form. */
+/**
+ * Selectable options, styled like the website's option buttons
+ * (selected = coral tint, as .sidebar-link.active).
+ */
 export function ChipGroup<T extends string>({
   label,
   options,
   value,
   onChange,
+  translateOptions = true,
 }: {
-  label: string;
+  label?: string;
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  translateOptions?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   return (
-    <View style={{ gap: spacing.xs }}>
-      <AppText variant="label">{label}</AppText>
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={{ gap: 9 }}>
+      {label ? (
+        <AppText variant="label" color={colors.label}>
+          {t(label)}
+        </AppText>
+      ) : null}
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label ? t(label) : undefined}>
         {options.map((option) => {
           const selected = option.value === value;
           return (
@@ -113,9 +175,14 @@ export function ChipGroup<T extends string>({
               accessibilityState={{ selected }}
               style={[
                 styles.chip,
-                { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface },
+                {
+                  borderColor: selected ? colors.activeBorder : colors.inputBorder,
+                  backgroundColor: selected ? colors.activeBg : colors.surfaceMuted,
+                },
               ]}>
-              <AppText variant="caption" color={selected ? colors.primary : colors.text}>{option.label}</AppText>
+              <AppText variant="label" color={selected ? colors.activeFg : colors.secondaryText}>
+                {translateOptions ? t(option.label) : option.label}
+              </AppText>
             </Pressable>
           );
         })}
@@ -124,9 +191,43 @@ export function ChipGroup<T extends string>({
   );
 }
 
+/** The website's LanguageToggle: "English" / "हिंदी". */
+export function LanguageToggle() {
+  const { colors } = useTheme();
+  const { language, setLanguage, t } = useLanguage();
+  return (
+    <View
+      style={[styles.toggle, { borderColor: colors.inputBorder, backgroundColor: colors.surfaceMuted }]}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('English / हिंदी')}>
+      {(['en', 'hi'] as const).map((lang) => {
+        const on = language === lang;
+        return (
+          <Pressable
+            key={lang}
+            onPress={() => setLanguage(lang)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            style={[styles.toggleButton, on && { backgroundColor: colors.primary }]}>
+            <AppText
+              variant="label"
+              color={on ? colors.onPrimary : colors.secondaryText}
+              style={{ fontFamily: lang === 'hi' ? FONT.hi.semibold : FONT.en.semibold, fontSize: 12 }}>
+              {lang === 'en' ? 'English' : 'हिंदी'}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  input: { minHeight: TOUCH_TARGET, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  input: { minHeight: TOUCH_TARGET, borderWidth: 1, borderRadius: radius.input, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 },
+  eye: { position: 'absolute', right: 0, top: 0, bottom: 0, width: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH_TARGET },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { minHeight: TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.pill, borderWidth: 1.5 },
+  chip: { minHeight: TOUCH_TARGET, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.input, borderWidth: 1 },
+  toggle: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.input, padding: 3, gap: 3, alignSelf: 'flex-start' },
+  toggleButton: { minHeight: 42, minWidth: 64, paddingHorizontal: 10, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
 });

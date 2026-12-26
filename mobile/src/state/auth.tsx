@@ -43,6 +43,10 @@ interface AuthState {
   /** The demo server lost the account: create it again with the same name and email. */
   recreateAccount: (password: string, onWaking?: () => void) => Promise<void>;
   signOut: () => Promise<void>;
+  /** The server returned an updated profile (Settings). */
+  updateUser: (user: User) => void;
+  /** The server already ended the session (password change, account deleted): forget it here too. */
+  forgetSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -252,6 +256,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   }, [updateSession]);
 
+  const forgetSession = useCallback(async () => {
+    attempt.current++;
+    await AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
+    userRef.current = null;
+    setUser(null);
+    setRestored(false);
+    updateSession('checking');
+    setStatus('signedOut');
+  }, [updateSession]);
+
   // Keep the "Connected" notice accurate after a sign-in that skipped the launch check.
   useEffect(() => {
     if (status === 'signedIn' && session === 'active' && !health) getHealth().then(setHealth, () => {});
@@ -275,6 +289,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signInAgain,
         recreateAccount,
         signOut,
+        updateUser: adopt,
+        forgetSession,
       }}>
       {children}
     </AuthContext.Provider>

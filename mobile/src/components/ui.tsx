@@ -17,7 +17,7 @@ export type { IconName };
 export function Screen({
   children,
   scroll = true,
-  edges = ['top', 'left', 'right'],
+  edges = ['left', 'right'],
 }: {
   children: ReactNode;
   scroll?: boolean;

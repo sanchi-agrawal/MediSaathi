@@ -9,6 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, View } from "react-native";
 
 import { AppText, Button, Notice, Screen } from "@/components/ui";
+import { useLanguage } from "@/i18n";
 import { AuthProvider, useAuth } from "@/state/auth";
 import { OnboardingProvider, useOnboarding } from "@/state/onboarding";
 import { PlannerProvider } from "@/state/planner";
@@ -21,7 +22,7 @@ function Startup() {
   const { colors } = useTheme();
   if (status === "offline") {
     return (
-      <Screen>
+      <Screen edges={['top', 'left', 'right']}>
         <View style={{ flex: 1, justifyContent: "center", gap: spacing.lg }}>
           <AppText variant="title">MediSaathi</AppText>
           <Notice tone="danger" title="Can't reach the server">
@@ -66,6 +67,7 @@ function RootStack() {
   const { loading, onboarded } = useOnboarding();
   const { status } = useAuth();
   const { colors, isDark } = useTheme();
+  const { t, language } = useLanguage();
 
   // Wait for the stored flag so the welcome screen doesn't flash.
   if (loading || status === "loading")
@@ -76,7 +78,7 @@ function RootStack() {
     headerShown: true,
     headerStyle: { backgroundColor: colors.sidebar },
     headerTintColor: colors.text,
-    headerTitleStyle: { fontFamily: FONT.en.semibold, fontSize: 16 },
+    headerTitleStyle: { fontFamily: FONT[language].semibold, fontSize: 16 },
     headerShadowVisible: false,
   };
 
@@ -93,7 +95,8 @@ function RootStack() {
           }}
         >
           {/* Each group is reachable only while its guard is true. */}
-          <Stack.Protected guard={!onboarded}>
+          {/* The landing page is shown before sign-in, as on the website. */}
+          <Stack.Protected guard={!onboarded || status === 'signedOut'}>
             <Stack.Screen name="welcome" />
           </Stack.Protected>
           <Stack.Protected guard={onboarded && status === "signedOut"}>
@@ -101,29 +104,30 @@ function RootStack() {
           </Stack.Protected>
           <Stack.Protected guard={onboarded && status === "signedIn"}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="medicines" options={{ ...header, title: t("My medicines") }} />
             <Stack.Screen
               name="review"
-              options={{ ...header, title: "Review medicines" }}
+              options={{ ...header, title: t("Review medicines") }}
             />
             <Stack.Screen
               name="plan-editor"
-              options={{ ...header, title: "Medicine" }}
+              options={{ ...header, title: t("Medicine") }}
             />
             <Stack.Screen
               name="sign-in-again"
-              options={{ ...header, title: "Sign in again" }}
+              options={{ ...header, title: t("Sign in again") }}
             />
             <Stack.Screen
               name="medicine-info"
-              options={{ ...header, title: "Medicine information" }}
+              options={{ ...header, title: t("Medicine information") }}
             />
             <Stack.Screen
               name="expiry"
-              options={{ ...header, title: "Expiry checker" }}
+              options={{ ...header, title: t("Strip Expiry") }}
             />
             <Stack.Screen
               name="prices"
-              options={{ ...header, title: "Medicine prices" }}
+              options={{ ...header, title: t("Medicine pricing") }}
             />
           </Stack.Protected>
         </Stack>

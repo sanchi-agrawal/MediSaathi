@@ -16,6 +16,11 @@ import { useAuth } from './auth';
 const storageKey = (accountKey: string) => `medisaathi.plans.v2:${accountKey}`;
 // Phase 3 builds keyed plans by server user id.
 const legacyKey = (userId: string) => `medisaathi.plans.v1:${userId}`;
+/** Account deleted: remove its plans from this phone too. */
+export async function deleteStoredPlans(accountKey: string, userId?: string) {
+  await AsyncStorage.removeItem(storageKey(accountKey)).catch(() => {});
+  if (userId) await AsyncStorage.removeItem(legacyKey(userId)).catch(() => {});
+}
 const RESYNC_AFTER_MS = 30 * 60 * 1000;
 // A phone-wide setting, not per account: it is about who can see this phone.
 const PRIVACY_KEY = 'medisaathi.privacy.v1';

@@ -73,3 +73,9 @@ export function useLanguage() {
   );
   return { language, setLanguage, t: translate };
 }
+
+/** Website's translateReason(): unknown machine codes are shown as "unresolved signal" in Hindi. */
+export function translateReason(value: string): string {
+  if (current !== 'hi' || Object.hasOwn(hindi, value)) return translate(value);
+  return /^[a-z][a-z0-9_]+$/.test(value) ? `अनसुलझा संकेत (${value})` : value;
+}
