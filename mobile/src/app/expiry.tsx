@@ -20,7 +20,7 @@ import {
 import { Checkbox, ChipGroup, TextField } from '@/components/form';
 import { NeedsServer } from '@/components/ServerStatusCard';
 import { AppText, Badge, Button, Card, LoadingRow, Notice, PageHeading, Panel, PanelHeading, Screen, TextLink } from '@/components/ui';
-import { translate, useLanguage } from '@/i18n';
+import { translate, translateError, useLanguage } from '@/i18n';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { prepareImage } from '@/lib/image';
@@ -219,7 +219,7 @@ function ExpiryContent() {
       {snapshot && snapshot.status !== 'succeeded' && (
         <>
           <Notice tone="danger" title="The strip could not be read">
-            {snapshot.error?.message ?? 'Reading did not finish.'}
+            {snapshot.error ? translateError(snapshot.error.category, snapshot.error.message) : translate('Reading did not finish.')}
           </Notice>
           <Button title="Try reading again" icon="refresh" onPress={() => void read(snapshot)} />
           <Button title="Take a new photo" variant="ghost" onPress={reset} />

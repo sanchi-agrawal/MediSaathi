@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
+import { translate } from '@/i18n';
 import { cancelAllReminders } from '@/lib/reminders';
 import { useAuth } from '@/state/auth';
 import { usePrescription } from '@/state/prescription';
@@ -22,11 +23,11 @@ export function useSignOut() {
 
   function confirmSignOut() {
     Alert.alert(
-      'Sign out?',
-      "Medicine reminders on this phone will stop. Your plans stay on this phone and come back when you sign in with the same email.",
+      translate('Sign out?'),
+      translate('Medicine reminders on this phone will stop. Your plans stay on this phone and come back when you sign in with the same email.'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign out', style: 'destructive', onPress: () => void run() },
+        { text: translate('Cancel'), style: 'cancel' },
+        { text: translate('Sign out'), style: 'destructive', onPress: () => void run() },
       ],
     );
   }

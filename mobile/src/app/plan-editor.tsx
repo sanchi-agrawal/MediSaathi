@@ -153,7 +153,7 @@ function EditorForm({
       });
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'The plan could not be saved.');
+      setError(translate(e instanceof Error ? e.message : 'The plan could not be saved.'));
       setSaving(false);
     }
   }

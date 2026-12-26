@@ -42,7 +42,8 @@
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "hindi-coverage": "tsx scripts/hindi-coverage.mts"
   },
   "private": true
 }

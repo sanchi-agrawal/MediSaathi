@@ -12,7 +12,7 @@ export type Language = 'en' | 'hi';
 const KEY = 'medisaathi.interface-language'; // same key as the website
 
 export const hindi: Record<string, string> = { ...web.baseHindi };
-for (const name of web.MERGE_ORDER) Object.assign(hindi, (web as unknown as Record<string, Record<string, string>>)[name]);
+for (const dictionary of web.ORDERED_DICTIONARIES) Object.assign(hindi, dictionary);
 // Copy that exists only in the app (reminders, camera, offline planner).
 Object.assign(hindi, mobileHindi);
 
