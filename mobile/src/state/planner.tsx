@@ -101,7 +101,8 @@ function AccountPlannerProvider({
         setPermissions(result.permissions);
         setSyncError(null);
         synced.current = { at: Date.now(), zone: timeZoneKey() };
-      } catch {
+      } catch (e) {
+        if (__DEV__) console.warn('Reminder sync failed', e);
         setSyncError('Reminders could not be updated. Open the planner to try again.');
       } finally {
         setSyncing(false);

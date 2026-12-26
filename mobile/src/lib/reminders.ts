@@ -19,17 +19,29 @@ Notifications.setNotificationHandler({
 });
 
 /** Android 13+ shows the permission prompt only after a channel exists. */
-async function ensureChannel() {
-  if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-    name: 'Medicine reminders',
-    description: 'Reminders for the medicines in your planner',
-    importance: AndroidImportance.HIGH,
-    vibrationPattern: [0, 300, 200, 300],
-    // Extra layer on phones set to hide sensitive lock-screen content. Android
-    // ignores this if the channel already exists (e.g. from an earlier install).
-    lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
-  });
+/**
+ * Creates the reminder channel. Returns the channel id to use, or undefined to
+ * use the notifications library's default channel: in Expo Go on recent Android
+ * versions, creating a channel is rejected (seen on an Android 16 emulator), and
+ * that must not stop reminders being scheduled.
+ */
+async function ensureChannel(): Promise<string | undefined> {
+  if (Platform.OS !== 'android') return undefined;
+  try {
+    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+      name: 'Medicine reminders',
+      description: 'Reminders for the medicines in your planner',
+      importance: AndroidImportance.HIGH,
+      vibrationPattern: [0, 300, 200, 300],
+      // Extra layer on phones set to hide sensitive lock-screen content. Android
+      // ignores this if the channel already exists (e.g. from an earlier install).
+      lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
+    });
+    return CHANNEL_ID;
+  } catch (e) {
+    if (__DEV__) console.warn('Reminder channel unavailable; using the default channel', e);
+    return undefined;
+  }
 }
 
 export interface ReminderPermissions {
@@ -90,7 +102,7 @@ export interface SyncResult {
  * With hideNames, dose reminders use generic text (see doseNotificationText).
  */
 export async function syncReminders(plans: Plan[], options: { hideNames: boolean }, now = new Date()): Promise<SyncResult> {
-  await ensureChannel();
+  const channelId = await ensureChannel();
   const permissions = await getReminderPermissions();
   const schedule = computeSchedule(plans, now);
   // Remove the reminders we own (doses and the renew notice); leave a pending test reminder alone.
@@ -116,7 +128,7 @@ export async function syncReminders(plans: Plan[], options: { hideNames: boolean
           };
     await Notifications.scheduleNotificationAsync({
       content,
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId: CHANNEL_ID },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId },
     });
     scheduledCount++;
   }
@@ -125,10 +137,10 @@ export async function syncReminders(plans: Plan[], options: { hideNames: boolean
 
 /** A one-off reminder 10 seconds from now, to check notifications work on this phone. */
 export async function sendTestReminder() {
-  await ensureChannel();
+  const channelId = await ensureChannel();
   await Notifications.scheduleNotificationAsync({
     content: { title: 'MediSaathi test reminder', body: 'Reminders are working on this phone.', data: { kind: 'test' } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 10_000), channelId: CHANNEL_ID },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 10_000), channelId },
   });
 }
 
