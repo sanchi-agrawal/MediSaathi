@@ -3,10 +3,10 @@
 // notice is a mobile addition (shown on first launch, as requested).
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnatomyFallback } from '@/components/AnatomyFallback';
+import { AnatomyExplorer } from '@/components/Anatomy';
 import { LanguageToggle } from '@/components/form';
 import { Icon, type IconName } from '@/components/Icon';
 import { AppText, Badge, Brand, Button, DemoDisclaimer, IconBadge, Panel } from '@/components/ui';
@@ -32,6 +32,10 @@ export default function Landing() {
   const next = useRef<'/sign-in' | '/sign-up' | null>(null);
   const font = FONT[language];
   const hi = language === 'hi';
+  // The website's phone layout uses clamp(560px, 78svh, 740px); a little shorter here so the
+  // organ card stays close to the model on small screens.
+  const { height: windowHeight } = useWindowDimensions();
+  const anatomyHeight = Math.round(Math.min(560, Math.max(380, windowHeight * 0.62)));
 
   // Sign-in screens become reachable once the welcome has been seen.
   useEffect(() => {
@@ -120,7 +124,7 @@ export default function Landing() {
               {t('INTERACTIVE')}
             </AppText>
           </View>
-          <AnatomyFallback />
+          <AnatomyExplorer height={anatomyHeight} />
           <View style={[styles.floating, { borderColor: tone('-8aafc728'), backgroundColor: colors.surfaceMuted }]}>
             <Icon name="sparkles" size={17} color={colors.primary} />
             <AppText variant="caption" color={tone('-859cb3')}>

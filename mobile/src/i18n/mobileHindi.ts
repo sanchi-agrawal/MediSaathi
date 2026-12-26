@@ -210,6 +210,10 @@ export const mobileHindi: Record<string, string> = {
   'Try reading again': 'फिर पढ़ने की कोशिश करें',
   'Take a new photo': 'नई फ़ोटो लें',
 
+  // Anatomy (touch wording; the website says "Move your pointer to rotate")
+  'Drag to explore.': 'अधिक देखने के लिए खींचें।',
+  'Drag sideways to turn the model. Tap an organ to select it.': 'मॉडल घुमाने के लिए बगल में खींचें। किसी अंग को चुनने के लिए उस पर टैप करें।',
+
   // Pricing
   'Link not shown: not an approved pharmacy website.': 'लिंक नहीं दिखाया गया: यह स्वीकृत फ़ार्मेसी वेबसाइट नहीं है।',
   'Opens {0}. The price there may be different.': '{0} खुलेगा। वहाँ कीमत अलग हो सकती है।',

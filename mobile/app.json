@@ -48,7 +48,8 @@
           "color": "#0F766E"
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-asset"
     ],
     "scheme": "medisaathi",
     "experiments": {
