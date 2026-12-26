@@ -13,17 +13,21 @@ export interface MedicineInfo {
   ingredient: string | null;
   sections: { key: string; text: string }[];
   sources: string[];
+  language: 'en' | 'hi';
+  /** The prescription's own text, kept separate from general information. */
+  prescription: { original_medicine_text: string | null; confirmed_linked_instruction: { raw_text: string | null } | null } | null;
 }
 
-export async function getMedicineInfo(snapshot: MedicineSnapshot, recordIndex: number): Promise<MedicineInfo> {
+export async function getMedicineInfo(snapshot: MedicineSnapshot, recordIndex: number, language: 'en' | 'hi' = 'en'): Promise<MedicineInfo> {
   const v = await apiRequest<Partial<MedicineInfo> & { analysis_id?: string; revision?: string }>(
     `/api/prescriptions/${encodeURIComponent(snapshot.analysis_id)}/medicines/explain`,
-    { method: 'POST', body: { revision: snapshot.revision, record_index: recordIndex, language: 'en' }, timeoutMs: 60_000 },
+    { method: 'POST', body: { revision: snapshot.revision, record_index: recordIndex, language }, timeoutMs: 60_000 },
   );
   const valid =
     v &&
     v.analysis_id === snapshot.analysis_id &&
     v.record_index === recordIndex &&
+    v.language === language &&
     (v.status === 'explained' || v.status === 'identity_uncertain') &&
     Array.isArray(v.sections) &&
     v.sections.every((s) => typeof s?.key === 'string' && typeof s?.text === 'string') &&
@@ -37,5 +41,7 @@ export async function getMedicineInfo(snapshot: MedicineSnapshot, recordIndex: n
     ingredient: typeof v.ingredient === 'string' ? v.ingredient : null,
     sections: v.sections!,
     sources: v.sources!,
+    language,
+    prescription: v.prescription && typeof v.prescription === 'object' ? v.prescription : null,
   };
 }

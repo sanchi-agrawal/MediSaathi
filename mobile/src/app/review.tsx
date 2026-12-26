@@ -1,41 +1,80 @@
+// The website's "Review extracted medicines" section (PrescriptionFlow.tsx):
+// per-medicine panel with the ten fields and the website's labels, preserved
+// OCR text, read-only confidence and review flag, confirmation panel, and the
+// dosage instructions as written. Mobile difference: saving the review and
+// confirming happen in one step (the same two server calls, in order).
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { ApiError, userMessage } from '@/api/errors';
-import type { InstructionSnapshot, MedicineForm, MedicineRecord, MedicineSnapshot, ReviewRequirement } from '@/api/prescriptions';
+import type { InstructionSnapshot, MedicineForm, MedicineRecord, MedicineSnapshot } from '@/api/prescriptions';
+import { WorkflowSteps } from '@/components/analysis';
 import { Checkbox, ChipGroup, TextField } from '@/components/form';
+import { Icon } from '@/components/Icon';
+import { PrescriptionExplanation } from '@/components/PrescriptionExplanation';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
-import { useAuth } from '@/state/auth';
+import { AppText, Badge, Button, EmptyState, Notice, Panel, ReadOnlyValue, Screen, TextLink } from '@/components/ui';
+import { translate, translateError, translateReason, useLanguage } from '@/i18n';
 import { usePrescription } from '@/state/prescription';
-import { radius, spacing, useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 
-const FIELD_LABEL: Record<string, string> = {
-  raw_text: 'written text',
-  name: 'medicine name',
-  salt: 'ingredient',
-  strength: 'strength',
-  form: 'form',
-  frequency_pattern: 'how often',
-  duration_days: 'duration',
-  timing: 'when to take',
+/** The website's field labels (PrescriptionFlow.tsx `labels`). */
+const LABELS: Record<keyof MedicineRecord, string> = {
+  raw_text: 'Original medicine text',
+  name: 'Medicine name',
+  salt: 'Printed ingredient',
+  strength: 'Written strength',
+  form: 'Form',
+  frequency_pattern: 'Written frequency',
+  duration_days: 'Duration in days',
+  timing: 'Written timing',
+  confidence: 'Extraction confidence (uncalibrated)',
+  needs_review: 'Extraction review flag',
 };
-const label = (fields: string[]) => fields.map((f) => FIELD_LABEL[f] ?? f).join(', ');
-
-type FormChoice = MedicineForm | 'unknown';
-const FORM_OPTIONS: { value: FormChoice; label: string }[] = [
-  { value: 'tablet', label: 'Tablet' },
-  { value: 'capsule', label: 'Capsule' },
-  { value: 'syrup', label: 'Syrup' },
-  { value: 'drops', label: 'Drops' },
-  { value: 'unknown', label: 'Not sure' },
+/** SectionReview.tsx labels for dosage instructions. */
+const INSTRUCTION_LABELS: [keyof InstructionSnapshotRecord, string][] = [
+  ['medicine_name_raw', 'Medicine name as written'],
+  ['raw_text', 'Original instruction / test text'],
+  ['dose_quantity_raw', 'Dose quantity as written'],
+  ['dose_unit_raw', 'Dose unit as written'],
+  ['frequency_raw', 'Frequency as written'],
+  ['route_raw', 'Route as written'],
+  ['timing_raw', 'Timing as written'],
+  ['duration_raw', 'Duration as written'],
 ];
+type InstructionSnapshotRecord = NonNullable<InstructionSnapshot['payload']>['instructions'][number];
 
-type TextKey = 'name' | 'salt' | 'strength' | 'frequency_pattern' | 'timing';
+type FormChoice = MedicineForm | '';
+const FORM_OPTIONS: { value: FormChoice; label: string }[] = [
+  { value: '', label: 'Unknown / not recorded' },
+  { value: 'tablet', label: 'tablet' },
+  { value: 'capsule', label: 'capsule' },
+  { value: 'syrup', label: 'syrup' },
+  { value: 'drops', label: 'drops' },
+];
+type TextKey = 'raw_text' | 'name' | 'salt' | 'strength' | 'frequency_pattern' | 'timing';
+
+function SectionHead({ eyebrow, title, badge }: { eyebrow: string; title: string; badge?: React.ReactNode }) {
+  const { colors } = useTheme();
+  const { t } = useLanguage();
+  return (
+    <View style={{ gap: 8 }}>
+      <AppText variant="eyebrow" color={colors.primary}>
+        {t(eyebrow)}
+      </AppText>
+      <AppText variant="title" style={{ fontSize: 22, lineHeight: 30 }}>
+        {t(title)}
+      </AppText>
+      {badge}
+    </View>
+  );
+}
 
 function ReviewContent() {
   const { medicines, instructions, active, expired, retryReading, clear } = usePrescription();
+  const { colors } = useTheme();
+  const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -44,11 +83,11 @@ function ReviewContent() {
       <Screen>
         <EmptyState
           icon="time"
-          title="Prescription no longer available"
-          message="The server keeps an uploaded prescription for at most 30 minutes, and loses it if it restarts. Please upload it again.">
+          title="Please upload your prescription again"
+          message="The server keeps an uploaded prescription for at most 30 minutes, and loses it if it restarts. Your previous one is no longer there.">
           <Button
-            title="Upload again"
-            icon="camera"
+            title="Upload prescription"
+            icon="upload"
             onPress={() => {
               clear();
               router.back();
@@ -60,15 +99,32 @@ function ReviewContent() {
   }
 
   if (medicines.status === 'failed' || medicines.status === 'not_requested') {
+    const failed = medicines.status === 'failed';
     return (
       <Screen>
-        <Notice tone="danger" title="The prescription could not be read">
-          {medicines.error?.message ?? 'Reading did not finish.'}
-        </Notice>
+        <SectionHead eyebrow="MEDICINES · INDEPENDENT CONFIRMATION SCOPE" title="Review extracted medicines" badge={<Badge tone="muted">Awaiting extraction</Badge>} />
+        {failed ? (
+          <Notice tone="danger" title="Extraction failed — no successful result.">
+            <View style={{ gap: 6 }}>
+              <AppText variant="caption" color={colors.errorText}>
+                {medicines.error ? translateError(medicines.error.category, medicines.error.message) : ''}
+              </AppText>
+              <AppText variant="caption" color={colors.errorText}>
+                {t('No automatic API or network retry was made. A retry is a new explicit request; do not retry a consumed guarded diagnostic attempt.')}
+              </AppText>
+            </View>
+          </Notice>
+        ) : (
+          <Panel>
+            <AppText variant="caption" muted>
+              {t('No completed extraction yet. Upload an image, then choose Analyze with AI.')}
+            </AppText>
+          </Panel>
+        )}
         {error && <Notice tone="danger">{error}</Notice>}
         <Button
-          title="Try reading again"
-          icon="refresh"
+          title={failed ? 'Retry AI analysis' : 'Analyze Prescription with AI'}
+          icon="sparkles"
           loading={busy}
           onPress={async () => {
             setBusy(true);
@@ -76,13 +132,20 @@ function ReviewContent() {
             try {
               await retryReading();
             } catch (e) {
-              setError(userMessage(e));
+              setError(translate(userMessage(e)));
             } finally {
               setBusy(false);
             }
           }}
         />
-        <Button title="Use a different photo" variant="ghost" onPress={() => { clear(); router.back(); }} />
+        <Button
+          title="Scan a different prescription"
+          variant="secondary"
+          onPress={() => {
+            clear();
+            router.back();
+          }}
+        />
       </Screen>
     );
   }
@@ -91,17 +154,10 @@ function ReviewContent() {
   return <ReviewForm key={medicines.revision} medicines={medicines} instructions={instructions} imageUri={active?.imageUri ?? null} />;
 }
 
-function ReviewForm({
-  medicines,
-  instructions,
-  imageUri,
-}: {
-  medicines: MedicineSnapshot;
-  instructions: InstructionSnapshot | null;
-  imageUri: string | null;
-}) {
+function ReviewForm({ medicines, instructions, imageUri }: { medicines: MedicineSnapshot; instructions: InstructionSnapshot | null; imageUri: string | null }) {
   const { saveAndConfirm, clear } = usePrescription();
   const { colors } = useTheme();
+  const { t } = useLanguage();
   const [records, setRecords] = useState<MedicineRecord[]>(() => medicines.records ?? []);
   const [durations, setDurations] = useState<string[]>(() => (medicines.records ?? []).map((r) => (r.duration_days ? String(r.duration_days) : '')));
   const [dirty, setDirty] = useState(false);
@@ -110,19 +166,15 @@ function ReviewForm({
   const [error, setError] = useState<{ message: string; gone: boolean } | null>(null);
 
   const confirmed = medicines.confirmed && !dirty;
-  const durationErrors = durations.map((d) => (d.trim() === '' || /^[1-9]\d{0,2}$/.test(d.trim()) ? null : 'Enter whole days, e.g. 5'));
+  const durationErrors = durations.map((d) => (d.trim() === '' || /^[1-9]\d{0,2}$/.test(d.trim()) ? null : t('Enter whole days, e.g. 5')));
 
   function edit(index: number, patch: Partial<MedicineRecord>) {
-    // Like the website: any edit keeps the record flagged for review.
+    // As on the website: any edit flags the record for review and removes confirmation.
     setRecords((list) => list.map((r, i) => (i === index ? { ...r, ...patch, needs_review: true } : r)));
     setDirty(true);
     setAck(false);
   }
-
-  function editText(index: number, key: TextKey, value: string) {
-    edit(index, { [key]: value.trim() === '' ? null : value });
-  }
-
+  const editText = (index: number, key: TextKey, value: string) => edit(index, { [key]: value.trim() === '' ? null : value });
   function editDuration(index: number, value: string) {
     setDurations((list) => list.map((d, i) => (i === index ? value : d)));
     const trimmed = value.trim();
@@ -133,9 +185,9 @@ function ReviewForm({
     setError(null);
     setBusy(true);
     try {
-      // Trim text at the end so typing spaces doesn't fight the user.
       const clean = records.map((r) => ({
         ...r,
+        raw_text: r.raw_text?.trim() || null,
         name: r.name?.trim() || null,
         salt: r.salt?.trim() || null,
         strength: r.strength?.trim() || null,
@@ -145,153 +197,189 @@ function ReviewForm({
       await saveAndConfirm(clean);
       setDirty(false);
     } catch (e) {
-      setError({ message: userMessage(e), gone: e instanceof ApiError && e.category === 'workspace_expired' });
+      setError({ message: translate(userMessage(e)), gone: e instanceof ApiError && e.category === 'workspace_expired' });
     } finally {
       setBusy(false);
     }
   }
 
-  const requirements = new Map<number, ReviewRequirement>((medicines.review_requirements ?? []).map((r) => [r.record_index, r]));
+  const original = medicines.original_records ?? [];
   const directions = instructions?.payload?.instructions ?? [];
-
-  if (records.length === 0) {
-    return (
-      <Screen>
-        <EmptyState icon="document-text" title="No medicines found" message="The AI didn't find any medicines on this photo. Try a clearer, well-lit photo of the whole prescription.">
-          <Button title="Use a different photo" onPress={() => { clear(); router.back(); }} />
-        </EmptyState>
-      </Screen>
-    );
-  }
+  const startOver = () => {
+    clear();
+    router.back();
+  };
 
   return (
     <Screen>
+      <WorkflowSteps current={confirmed ? 3 : 2} />
       {imageUri && (
         <Image
           source={{ uri: imageUri }}
-          style={{ width: '100%', height: 220, borderRadius: radius.lg, backgroundColor: colors.surfaceMuted }}
+          style={{ width: '100%', height: 220, borderRadius: radius.input, backgroundColor: colors.surfaceMuted }}
           resizeMode="contain"
-          accessibilityLabel="Your prescription photo"
+          accessibilityLabel={translate('{0} selected for your review', [translate('Prescription image')])}
         />
       )}
 
-      {confirmed ? (
+      <SectionHead
+        eyebrow="MEDICINES · INDEPENDENT CONFIRMATION SCOPE"
+        title="Review extracted medicines"
+        badge={<Badge tone={confirmed ? 'green' : 'muted'}>{confirmed ? 'Confirmed by server' : 'Review required'}</Badge>}
+      />
+      <AppText variant="caption" muted>
+        {t(
+          'Check every field, including unknown values, against the image. Confidence and the extraction review flag describe the original OCR result and are read-only. They are not measured accuracy or proof of clinical correctness.',
+        )}
+      </AppText>
+
+      {confirmed && (
         <>
           <Notice tone="success" title="Medicines confirmed">
             Add them to your planner to get reminders. You will choose the dose and times for each one.
           </Notice>
-          <Button title="Add medicines to planner" icon="calendar" onPress={() => router.navigate('/planner')} />
-          <Button title="Medicine information" icon="information-circle" variant="secondary" onPress={() => router.push('/medicine-info')} />
+          <Button title="Add medicines to planner" icon="calendar-days" onPress={() => router.navigate('/planner')} />
         </>
-      ) : (
-        <Notice tone="info" title="Check each medicine against your prescription">
-          {"Fix anything the AI got wrong. Leave a field empty if it isn't written on the prescription. Don't guess."}
-        </Notice>
+      )}
+      {records.length === 0 && (
+        <Notice>Extraction succeeded with zero medicines. No records were invented. You may explicitly review and confirm this empty result.</Notice>
       )}
 
-      {records.map((record, index) => {
-        const req = requirements.get(index);
-        return (
-          <Card key={index}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <AppText variant="heading">Medicine {index + 1}</AppText>
-              {record.needs_review && (
-                <AppText variant="caption" color={colors.warning}>Check carefully</AppText>
-              )}
-            </View>
+      {records.map((record, index) => (
+        <Panel key={index}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <AppText variant="heading">
+              {t('Medicine ')}
+              {index + 1}
+            </AppText>
+            <Badge tone={record.needs_review ? 'coral' : 'muted'}>{record.needs_review ? 'OCR flagged for review' : 'Still requires your review'}</Badge>
+          </View>
+          <View style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.border, gap: 4 }}>
+            <AppText variant="micro" muted>
+              {t('ORIGINAL OCR TEXT · PRESERVED')}
+            </AppText>
+            <AppText>{original[index]?.raw_text ?? t('Unknown / not recorded')}</AppText>
+          </View>
 
-            <View style={{ backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
-              <AppText variant="caption" muted>As written on the prescription</AppText>
-              <AppText>{record.raw_text ?? 'Not readable'}</AppText>
-            </View>
-
-            {req && (req.missing_fields.length > 0 || req.unsupported_fields.length > 0 || req.confidence_state === 'low') && (
-              <Notice tone="warning">
-                <View style={{ gap: 2 }}>
-                  {req.confidence_state === 'low' && <AppText variant="caption">The AI was unsure about this line.</AppText>}
-                  {req.missing_fields.length > 0 && <AppText variant="caption">Not found: {label(req.missing_fields)}.</AppText>}
-                  {req.unsupported_fields.length > 0 && (
-                    <AppText variant="caption">Not in the written line above, please verify: {label(req.unsupported_fields)}.</AppText>
-                  )}
-                </View>
-              </Notice>
-            )}
-
-            <TextField label="Medicine name" value={record.name ?? ''} onChangeText={(v) => editText(index, 'name', v)} />
-            <TextField label="Strength" value={record.strength ?? ''} onChangeText={(v) => editText(index, 'strength', v)} placeholder="e.g. 500 mg" />
-            <TextField label="Ingredient (salt)" value={record.salt ?? ''} onChangeText={(v) => editText(index, 'salt', v)} placeholder="If printed" />
-            <ChipGroup<FormChoice>
-              label="Form"
-              options={FORM_OPTIONS}
-              value={record.form ?? 'unknown'}
-              onChange={(v) => edit(index, { form: v === 'unknown' ? null : v })}
-            />
-            <TextField
-              label="How often (as written)"
-              value={record.frequency_pattern ?? ''}
-              onChangeText={(v) => editText(index, 'frequency_pattern', v)}
-              placeholder="e.g. 1-0-1"
-            />
-            <TextField
-              label="Duration (days)"
-              value={durations[index]}
-              onChangeText={(v) => editDuration(index, v)}
-              keyboardType="number-pad"
-              error={durationErrors[index]}
-            />
-            <TextField label="When to take" value={record.timing ?? ''} onChangeText={(v) => editText(index, 'timing', v)} placeholder="e.g. after food" />
-          </Card>
-        );
-      })}
-
-      {directions.length > 0 && (
-        <Card>
-          <AppText variant="heading">Directions as written</AppText>
-          <AppText variant="caption" muted>Read separately from the medicines. Compare them with your prescription.</AppText>
-          {directions.map((d) => (
-            <View key={d.instruction_id} style={{ gap: 2, paddingVertical: spacing.xs }}>
-              <AppText>{d.raw_text ?? 'Not readable'}</AppText>
-              {d.needs_review && <AppText variant="caption" color={colors.warning}>Some details are unclear: check the dose with your doctor or pharmacist.</AppText>}
-            </View>
-          ))}
-        </Card>
-      )}
-      {instructions?.status === 'failed' && <Notice tone="warning">The directions could not be read. You can still confirm the medicines.</Notice>}
-
-      {!confirmed && (
-        <Card>
-          <Checkbox checked={ack} onChange={setAck} label="I have checked these medicines against my prescription." />
-          <Button
-            title={medicines.confirmed ? 'Save changes and confirm again' : 'Confirm medicines'}
-            icon="checkmark-circle"
-            loading={busy}
-            disabled={!ack || durationErrors.some(Boolean)}
-            onPress={() => void confirm()}
+          <TextField label={LABELS.raw_text} value={record.raw_text ?? ''} onChangeText={(v) => editText(index, 'raw_text', v)} placeholder={t('Unknown / not recorded')} multiline editable={!busy} />
+          <TextField label={LABELS.name} value={record.name ?? ''} onChangeText={(v) => editText(index, 'name', v)} placeholder={t('Unknown / not recorded')} editable={!busy} />
+          <TextField label={LABELS.salt} value={record.salt ?? ''} onChangeText={(v) => editText(index, 'salt', v)} placeholder={t('Unknown / not recorded')} editable={!busy} />
+          <TextField label={LABELS.strength} value={record.strength ?? ''} onChangeText={(v) => editText(index, 'strength', v)} placeholder={t('Unknown / not recorded')} editable={!busy} />
+          <ChipGroup<FormChoice> label={LABELS.form} options={FORM_OPTIONS} value={record.form ?? ''} onChange={(v) => edit(index, { form: v === '' ? null : v })} />
+          <TextField
+            label={LABELS.frequency_pattern}
+            value={record.frequency_pattern ?? ''}
+            onChangeText={(v) => editText(index, 'frequency_pattern', v)}
+            placeholder={t('Unknown / not recorded')}
+            editable={!busy}
           />
-          <AppText variant="caption" muted>{"Confirming does not make uncertain details certain. Always follow your doctor's instructions."}</AppText>
-        </Card>
-      )}
+          <TextField
+            label={LABELS.duration_days}
+            value={durations[index]}
+            onChangeText={(v) => editDuration(index, v)}
+            keyboardType="number-pad"
+            placeholder={t('Unknown / not recorded')}
+            error={durationErrors[index]}
+            editable={!busy}
+          />
+          <TextField label={LABELS.timing} value={record.timing ?? ''} onChangeText={(v) => editText(index, 'timing', v)} placeholder={t('Unknown / not recorded')} editable={!busy} />
+          {(['confidence', 'needs_review'] as const).map((field) => {
+            const value = original[index]?.[field] ?? record[field];
+            return (
+              <View key={field} style={{ gap: 9 }}>
+                <AppText variant="label" color={colors.label}>
+                  {t(LABELS[field])}
+                </AppText>
+                <ReadOnlyValue>{value === null ? t('Unknown / not recorded') : t(String(value))}</ReadOnlyValue>
+              </View>
+            );
+          })}
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
+            <Icon name="alert-triangle" size={15} color={colors.warning} />
+            <AppText variant="caption" color={colors.warning} style={{ flex: 1 }}>
+              {t('Unknown values remain null. Do not guess doses, ingredients or dates.')}
+            </AppText>
+          </View>
+          {/* PatientMedicineExplanation: only for confirmed medicines. */}
+          {confirmed && record.name && (
+            <TextLink title="Medicine information" onPress={() => router.push({ pathname: '/medicine-info', params: { index: String(index) } })} />
+          )}
+        </Panel>
+      ))}
 
+      {/* confirmation-panel */}
+      {!confirmed && (
+        <Panel>
+          <AppText variant="caption" muted>
+            {t(dirty ? 'Unsaved edits. Confirmation and explanation are unavailable.' : 'Save the current records, including any unknown values, before confirming.')}
+          </AppText>
+          <Checkbox
+            checked={ack}
+            onChange={setAck}
+            disabled={busy}
+            label=" I have reviewed every field against the image, including unknown values and warnings. Confirmation does not authorize treatment or scheduling."
+          />
+          <Button title="Confirm medicines" icon="shield-checkmark" loading={busy} disabled={!ack || durationErrors.some(Boolean)} onPress={() => void confirm()} />
+        </Panel>
+      )}
       {error && (
         <Notice tone="danger">
-          <AppText variant="caption">{error.message}</AppText>
-          {error.gone && <Button title="Upload again" variant="ghost" onPress={() => { clear(); router.back(); }} />}
+          <View style={{ gap: 6 }}>
+            <AppText variant="caption" color={colors.errorText}>
+              {error.message}
+            </AppText>
+            {error.gone && <TextLink title="Upload prescription" onPress={startOver} />}
+          </View>
         </Notice>
       )}
 
-      {confirmed && <Button title="Scan another prescription" variant="secondary" icon="scan" onPress={() => { clear(); router.back(); }} />}
+      {/* Dosage instructions (SectionReview), shown as written. */}
+      {instructions && (
+        <View style={{ gap: 14 }}>
+          <SectionHead
+            eyebrow="DOSAGE INSTRUCTIONS · INDEPENDENT CONFIRMATION SCOPE"
+            title="Dosage instructions"
+            badge={<Badge tone={instructions.confirmed ? 'green' : 'muted'}>{instructions.confirmed ? 'Confirmed by server' : 'Review required'}</Badge>}
+          />
+          {instructions.status === 'failed' && (
+            <Notice tone="danger">{instructions.error ? translateError(instructions.error.category, instructions.error.message) : 'Extraction failed — no successful result.'}</Notice>
+          )}
+          {instructions.status === 'succeeded' && directions.length === 0 && <Notice>Extraction succeeded with zero records. No records were invented.</Notice>}
+          {directions.map((d, i) => (
+            <Panel key={d.instruction_id}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <AppText variant="subheading">{`${t('Dosage instructions')} ${i + 1}`}</AppText>
+                <Badge tone={d.needs_review ? 'coral' : 'muted'}>{d.needs_review ? 'OCR flagged for review' : 'Still requires your review'}</Badge>
+              </View>
+              {INSTRUCTION_LABELS.map(([field, label]) => (
+                <View key={field} style={{ gap: 6 }}>
+                  <AppText variant="caption" color={colors.label}>
+                    {t(label)}
+                  </AppText>
+                  <ReadOnlyValue>{(d[field] as string | null) ?? t('Unknown / not recorded')}</ReadOnlyValue>
+                </View>
+              ))}
+              <AppText variant="caption" muted>
+                {t('Uncertainties: ')}
+                {d.uncertainty_reasons.map(translateReason).join(', ') || t('None reported')}
+              </AppText>
+            </Panel>
+          ))}
+          <Notice>Instructions are shown exactly as read. The app never turns written patterns into times or doses.</Notice>
+        </View>
+      )}
+
+      {confirmed && <PrescriptionExplanation source={medicines} records={records} />}
+
+      {confirmed && <Button title="Scan a different prescription" variant="secondary" icon="scan" onPress={startOver} />}
     </Screen>
   );
 }
 
 export default function Review() {
-  const { session } = useAuth();
-  if (session !== 'active') {
-    return (
-      <Screen>
-        <NeedsServer>{null}</NeedsServer>
-      </Screen>
-    );
-  }
-  return <ReviewContent />;
+  return (
+    <NeedsServer title="Review extracted medicines">
+      <ReviewContent />
+    </NeedsServer>
+  );
 }

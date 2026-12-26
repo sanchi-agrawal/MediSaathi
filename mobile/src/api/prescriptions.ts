@@ -178,3 +178,61 @@ export async function saveInstructionsReview(s: InstructionSnapshot, payload: In
 export async function confirmInstructions(s: InstructionSnapshot) {
   return parseInstructions(await apiRequest(`${ins(s.analysis_id)}/confirm`, { method: 'POST', body: { revision: s.revision } }), s.analysis_id);
 }
+
+// Whole-prescription explanation (POST /api/prescriptions/{id}/explanation),
+// validated like the website's parseExplanation(). Only confirmed text is
+// explained; names, numbers and units are kept as written.
+export type ExplanationLanguage = 'en' | 'hi' | 'hinglish';
+export interface ExplanationPayload {
+  schema_version: 'prescription-explanation-v1';
+  status: 'empty' | 'explained';
+  language: ExplanationLanguage;
+  medicines: { record_index: number; fields: { field: string; text: string }[]; glossary: { text: string } | null }[];
+  issues: { text: string }[];
+  notice: string;
+  summary?: {
+    title: string;
+    notice: string;
+    sections: Record<
+      string,
+      { title: string; confirmed: boolean; issues: string[]; records: { record_id: string; original_text: string | null; fields: { field: string; text: string }[]; uncertainty_reasons: string[]; needs_review: boolean }[] }
+    >;
+  };
+}
+
+export async function explainPrescription(data: MedicineSnapshot, language: ExplanationLanguage): Promise<ExplanationPayload> {
+  const result = await apiRequest<{ revision?: string; analysis_id?: string; payload?: unknown; summary?: unknown }>(
+    `/api/prescriptions/${encodeURIComponent(data.analysis_id)}/explanation`,
+    { method: 'POST', body: { revision: data.revision, language }, timeoutMs: 90_000 },
+  );
+  if (result.revision !== data.revision || result.analysis_id !== data.analysis_id) throw new ApiError('stale_result', 'The explanation is no longer current.');
+  const p = result.payload as ExplanationPayload | undefined;
+  const valid =
+    !!p &&
+    p.schema_version === 'prescription-explanation-v1' &&
+    ['empty', 'explained'].includes(p.status) &&
+    p.language === language &&
+    typeof p.notice === 'string' &&
+    Array.isArray(p.medicines) &&
+    Array.isArray(p.issues) &&
+    p.medicines.every(
+      (m) =>
+        typeof m.record_index === 'number' &&
+        Array.isArray(m.fields) &&
+        m.fields.every((f) => typeof f.text === 'string' && typeof f.field === 'string') &&
+        (m.glossary === null || typeof m.glossary?.text === 'string'),
+    ) &&
+    p.issues.every((i) => typeof i.text === 'string');
+  if (!valid) throw new ApiError('invalid_response', 'The explanation response is invalid.');
+  const s = result.summary as ExplanationPayload['summary'] & { language?: string };
+  const summaryOk =
+    !!s &&
+    s.language === language &&
+    typeof s.title === 'string' &&
+    typeof s.notice === 'string' &&
+    !!s.sections?.instructions &&
+    typeof s.sections.instructions.title === 'string' &&
+    Array.isArray(s.sections.instructions.records) &&
+    s.sections.instructions.records.every((r) => typeof r.record_id === 'string' && Array.isArray(r.fields) && Array.isArray(r.uncertainty_reasons));
+  return { ...p!, ...(summaryOk ? { summary: s } : {}) };
+}

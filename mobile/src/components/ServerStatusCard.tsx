@@ -2,11 +2,9 @@
 // The planner never uses these: it works without the server.
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 
 import { useAuth } from '@/state/auth';
-import { spacing } from '@/theme';
-import { AppText, Button, Card, LoadingRow, Notice } from './ui';
+import { AppText, Button, Card, LoadingRow, Notice, Screen } from './ui';
 
 export function ServerStatusCard({ compact = false }: { compact?: boolean }) {
   const { session, sessionError, health, reconnect } = useAuth();
@@ -60,14 +58,14 @@ export function ServerStatusCard({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Shows `children` only while the server session is usable; otherwise the status card. */
+/** Shows `children` only while the server session is usable; otherwise a screen with the status card. Use it outside <Screen>. */
 export function NeedsServer({ title, children }: { title?: string; children: ReactNode }) {
   const { session } = useAuth();
   if (session === 'active') return <>{children}</>;
   return (
-    <View style={{ gap: spacing.lg }}>
-      {title && <AppText variant="title">{title}</AppText>}
+    <Screen>
+      {title && <AppText variant="title" t>{title}</AppText>}
       <ServerStatusCard />
-    </View>
+    </Screen>
   );
 }

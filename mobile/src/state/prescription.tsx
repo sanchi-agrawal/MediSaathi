@@ -16,6 +16,13 @@ import { useAuth } from './auth';
 
 export const WORKSPACE_TTL_MS = 30 * 60 * 1000;
 
+/** The website's "Choose extraction sections". */
+export interface Scopes {
+  medicines: boolean;
+  instructions: boolean;
+}
+const ALL: Scopes = { medicines: true, instructions: true };
+
 export type ScanStep = 'preparing' | 'uploading' | 'reading_medicines' | 'reading_directions';
 
 interface ActiveRx {
@@ -31,8 +38,8 @@ interface PrescriptionState {
   /** The server no longer has the prescription we expected. */
   expired: boolean;
   restoring: boolean;
-  scan: (image: { uri: string; width: number; height: number }, onStep: (step: ScanStep) => void) => Promise<void>;
-  retryReading: () => Promise<void>;
+  scan: (image: { uri: string; width: number; height: number }, onStep: (step: ScanStep) => void, scopes?: Scopes) => Promise<void>;
+  retryReading: (scopes?: Scopes, onStep?: (step: ScanStep) => void) => Promise<void>;
   saveAndConfirm: (records: MedicineRecord[]) => Promise<void>;
   verify: () => Promise<void>;
   clear: () => void;
@@ -189,13 +196,14 @@ function AccountPrescriptionProvider({
   }, [check]);
 
   const readSections = useCallback(
-    async (start: MedicineSnapshot, onStep?: (step: ScanStep) => void) => {
+    async (start: MedicineSnapshot, onStep?: (step: ScanStep) => void, scopes: Scopes = ALL) => {
       let meds = start;
-      if (needsReading(meds.status)) {
+      if (scopes.medicines && needsReading(meds.status)) {
         onStep?.('reading_medicines');
         meds = await guarded(() => api.analyzeMedicines(meds));
         setMedicines(meds);
       }
+      if (!scopes.instructions) return;
       let directions = await guarded(() => api.getInstructions(meds.analysis_id));
       if (needsReading(directions.status)) {
         onStep?.('reading_directions');
@@ -207,7 +215,7 @@ function AccountPrescriptionProvider({
   );
 
   const scan = useCallback<PrescriptionState['scan']>(
-    async (image, onStep) => {
+    async (image, onStep, scopes = ALL) => {
       onStep('preparing');
       const prepared = await prepareImage(image);
       onStep('uploading');
@@ -216,14 +224,17 @@ function AccountPrescriptionProvider({
       setMedicines(uploaded);
       setInstructions(null);
       remember({ analysisId: uploaded.analysis_id, uploadedAt: Date.now(), imageUri: prepared.uri });
-      await readSections(uploaded, onStep);
+      await readSections(uploaded, onStep, scopes);
     },
     [readSections, remember],
   );
 
-  const retryReading = useCallback(async () => {
-    if (medicines) await readSections(medicines);
-  }, [medicines, readSections]);
+  const retryReading = useCallback<PrescriptionState['retryReading']>(
+    async (scopes = ALL, onStep) => {
+      if (medicines) await readSections(medicines, onStep, scopes);
+    },
+    [medicines, readSections],
+  );
 
   const saveAndConfirm = useCallback(
     async (records: MedicineRecord[]) => {

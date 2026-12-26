@@ -1,5 +1,7 @@
-// General information about confirmed medicines, exactly as the server returns
-// it: reviewed facts and source links, or "identity uncertain" and nothing else.
+// The website's PatientMedicineExplanation, one card per confirmed medicine:
+// "Explain Medicine", the server's sections and reference links as returned,
+// and the prescription's own text kept separate. Only for confirmed
+// medicines. If the server says identity_uncertain, only that is shown.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -7,161 +9,164 @@ import { Linking, View } from 'react-native';
 import { ApiError, userMessage } from '@/api/errors';
 import { getMedicineInfo, type MedicineInfo } from '@/api/medicineInfo';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, EmptyState, LoadingRow, Notice, Screen } from '@/components/ui';
+import { AppText, Button, EmptyState, LoadingRow, Notice, Panel, Screen, TextLink } from '@/components/ui';
+import { translate, translateError, useLanguage, type Language } from '@/i18n';
 import { httpsHost } from '@/lib/links';
-import { useAuth } from '@/state/auth';
 import { usePrescription } from '@/state/prescription';
-import { spacing, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
-const SECTION_LABEL: Record<string, string> = {
-  what: 'What it is',
+/** The website's section labels. */
+const LABELS: Record<string, string> = {
+  what: 'What this medicine is',
   uses: 'Common uses',
-  benefits: 'How it can help',
+  benefits: 'Benefits',
   works: 'How it works',
-  side_effects: 'Possible side effects',
-  precautions: 'Precautions',
-  urgent_signs: 'Get urgent help if',
+  side_effects: 'Common side effects',
+  precautions: 'Important precautions',
+  urgent_signs: 'Serious warning signs',
 };
 
-function infoError(error: unknown): string {
-  if (error instanceof ApiError) {
-    switch (error.category) {
-      case 'provider_error':
-      case 'network_error':
-      case 'invalid_response':
-        return "Medicine information couldn't be prepared right now. Please try again in a minute.";
-      case 'quota_or_rate_limit':
-        return 'The AI service is busy right now (usage limit reached). Please try again later.';
-      case 'configuration_error':
-        return "Medicine information isn't set up on this server.";
-      case 'confirmation_required':
-        return 'Confirm the prescription again to see medicine information.';
-    }
+function errorText(e: unknown) {
+  if (e instanceof ApiError && !['network_error', 'timeout', 'server_waking', 'session_expired', 'invalid_response'].includes(e.category)) {
+    return translateError(e.category, e.message);
   }
-  return userMessage(error);
+  return translate(userMessage(e));
 }
 
-type Entry = { loading: boolean; info: MedicineInfo | null; error: string | null };
-
-function InfoBody({ info }: { info: MedicineInfo }) {
+function InfoBody({ info, name }: { info: MedicineInfo; name: string }) {
   const { colors } = useTheme();
+  const { t } = useLanguage();
   if (info.status === 'identity_uncertain') {
     return (
-      <Notice tone="warning" title="Identity not confirmed">
-        MediSaathi could not confirm exactly which medicine this is, so it shows no information about it. Check the pack with a pharmacist.
+      <Notice tone="warning">
+        {t('Medicine identity or composition could not be verified. Check the packaging with a pharmacist; no drug-specific claims were generated.')}
       </Notice>
     );
   }
+  const own = info.prescription?.confirmed_linked_instruction?.raw_text || info.prescription?.original_medicine_text;
   return (
-    <View style={{ gap: spacing.md }}>
-      {info.ingredient && (
-        <AppText variant="caption" muted>{`Matched to reference information for: ${info.ingredient}. This does not check your actual medicine pack.`}</AppText>
-      )}
-      {info.sections.map((section) =>
-        section.key === 'urgent_signs' ? (
-          <Notice key={section.key} tone="danger" title={SECTION_LABEL[section.key]}>
-            {section.text}
-          </Notice>
-        ) : (
-          <View key={section.key} style={{ gap: 2 }}>
-            <AppText variant="label">{SECTION_LABEL[section.key] ?? 'Information'}</AppText>
-            <AppText>{section.text}</AppText>
-          </View>
-        ),
-      )}
-      {info.sources.length > 0 && (
-        <View style={{ gap: spacing.xs }}>
-          <AppText variant="label">Sources</AppText>
-          {info.sources.map((url, i) => {
-            const host = httpsHost(url);
-            if (!host) return null;
-            return (
-              <Button
-                key={url}
-                title={`Source ${i + 1}: ${host}`}
-                icon="open-outline"
-                variant="ghost"
-                accessibilityHint="Opens the source website in your browser"
-                onPress={() => void Linking.openURL(url)}
-              />
-            );
-          })}
-        </View>
-      )}
-      <AppText variant="caption" color={colors.textMuted}>
-        A short overview, not a full leaflet. Ask a doctor or pharmacist about pregnancy, children, other medicines, or symptoms that worry you.
+    <View style={{ gap: 12 }} accessibilityLabel={t('Medicine information for {0}', [name])}>
+      <AppText variant="caption">
+        <AppText variant="label">{`${t('Active ingredient — reference match')}: `}</AppText>
+        {info.ingredient}
       </AppText>
+      <AppText variant="caption" muted>
+        {t('Reference matching does not verify your physical medicine pack. General information is not your diagnosis or a treatment recommendation.')}
+      </AppText>
+      {info.sections.map((s) => (
+        <View
+          key={s.key}
+          style={{
+            gap: 4,
+            padding: 14,
+            borderRadius: 9,
+            borderWidth: 1,
+            borderColor: s.key === 'urgent_signs' ? colors.errorBorder : colors.border,
+            backgroundColor: s.key === 'urgent_signs' ? colors.errorBg : colors.surfaceMuted,
+          }}>
+          <AppText variant="label" color={s.key === 'urgent_signs' ? colors.errorText : colors.text}>
+            {t(LABELS[s.key] ?? 'Medicine information')}
+          </AppText>
+          {/* Server text, shown as returned in the requested language. */}
+          <AppText variant="caption">{s.text}</AppText>
+        </View>
+      ))}
+      <AppText variant="caption" muted>
+        {t('This is a short overview, not a complete leaflet. Ask a clinician about pregnancy, children, interactions or symptoms that concern you.')}
+      </AppText>
+      <View style={{ gap: 2 }}>
+        <AppText variant="label">{t('Trusted reference sources')}</AppText>
+        {info.sources.map((url, i) =>
+          httpsHost(url) ? (
+            <TextLink key={url} title={`${t('Reference {0}', [i + 1])} · ${httpsHost(url)}`} icon="open-outline" onPress={() => void Linking.openURL(url)} />
+          ) : null,
+        )}
+      </View>
+      <View style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: colors.border }}>
+        <AppText variant="label">{t('Your extracted prescription instructions — separate from general information')}</AppText>
+        <AppText variant="caption" muted>
+          {own || t('Unknown / not recorded')}
+        </AppText>
+        {!info.prescription?.confirmed_linked_instruction && (
+          <AppText variant="caption" muted>
+            {t('No separately confirmed instruction link is available. The original confirmed medicine text is shown without adding instructions.')}
+          </AppText>
+        )}
+      </View>
     </View>
   );
 }
 
-function MedicineInfoContent() {
+type Entry = { busy: boolean; info: Partial<Record<Language, MedicineInfo>>; error: string | null; open: boolean };
+
+function Content() {
   const { medicines, expired, verify } = usePrescription();
-  const { record } = useLocalSearchParams<{ record?: string }>();
+  const { t, language } = useLanguage();
+  const { index } = useLocalSearchParams<{ index?: string }>();
   const [entries, setEntries] = useState<Record<number, Entry>>({});
 
   if (expired || !medicines?.confirmed || !medicines.records?.length) {
     return (
-      <EmptyState
-        icon="information-circle"
-        title="Confirm a prescription first"
-        message="Medicine information is available only for medicines you have checked and confirmed from a scanned prescription.">
-        <Button title="Scan a prescription" icon="scan" onPress={() => router.navigate('/scan')} />
-      </EmptyState>
+      <Screen>
+        <EmptyState icon="information-circle" title="Confirm a prescription first" message="Confirm your medicine review before requesting general medicine information.">
+          <Button title="Open prescription analysis" icon="file-scan" onPress={() => router.navigate('/scan')} />
+        </EmptyState>
+      </Screen>
     );
   }
   const snapshot = medicines;
+  const focus = index !== undefined ? Number(index) : null;
 
-  async function load(index: number) {
-    setEntries((prev) => ({ ...prev, [index]: { loading: true, info: null, error: null } }));
+  async function show(i: number) {
+    const entry = entries[i];
+    if (entry?.info[language]) {
+      setEntries((p) => ({ ...p, [i]: { ...entry, open: !entry.open } }));
+      return;
+    }
+    setEntries((p) => ({ ...p, [i]: { busy: true, info: entry?.info ?? {}, error: null, open: false } }));
     try {
-      const info = await getMedicineInfo(snapshot, index);
-      setEntries((prev) => ({ ...prev, [index]: { loading: false, info, error: null } }));
-    } catch (error) {
-      // The server may have dropped the prescription (30-minute limit): re-check, which shows the expired state.
-      if (error instanceof ApiError && error.category === 'stale_result') await verify().catch(() => {});
-      setEntries((prev) => ({ ...prev, [index]: { loading: false, info: null, error: infoError(error) } }));
+      const info = await getMedicineInfo(snapshot, i, language);
+      setEntries((p) => ({ ...p, [i]: { busy: false, info: { ...p[i]?.info, [language]: info }, error: null, open: true } }));
+    } catch (e) {
+      // The server may have dropped the prescription (30-minute limit): re-check.
+      if (e instanceof ApiError && e.category === 'stale_result') await verify().catch(() => {});
+      setEntries((p) => ({ ...p, [i]: { busy: false, info: p[i]?.info ?? {}, error: errorText(e), open: false } }));
     }
   }
 
-  const focus = record !== undefined ? Number(record) : null;
   return (
-    <>
-      <Notice tone="info" title="Information, not medical advice">
+    <Screen>
+      <Notice title="Information, not medical advice">
         General facts from reviewed sources. They are not your diagnosis or a treatment recommendation, and do not replace your doctor or pharmacist.
       </Notice>
-      {snapshot.records!.map((med, index) => {
-        const entry = entries[index];
+      {snapshot.records!.map((med, i) => {
+        const entry = entries[i];
+        const name = med.name || t('Unknown medicine');
+        const shown = entry?.info[language];
         return (
-          <Card key={index}>
-            <AppText variant="heading">{`${med.name ?? 'Unnamed medicine'}${med.strength ? ` ${med.strength}` : ''}`}</AppText>
-            {entry?.loading ? (
-              <LoadingRow text="Looking up information…" />
-            ) : entry?.info ? (
-              <InfoBody info={entry.info} />
-            ) : (
-              <>
-                {entry?.error && <Notice tone="danger">{entry.error}</Notice>}
-                <Button
-                  title={entry?.error ? 'Try again' : 'Show information'}
-                  icon={entry?.error ? 'refresh' : 'information-circle'}
-                  variant={focus === index ? 'primary' : 'secondary'}
-                  onPress={() => void load(index)}
-                />
-              </>
-            )}
-          </Card>
+          <Panel key={i} style={focus === i ? { borderWidth: 2 } : undefined}>
+            {/* Medicine names are source data: never translated. */}
+            <AppText variant="heading">{`${name}${med.strength ? ` ${med.strength}` : ''}`}</AppText>
+            <Button
+              variant="secondary"
+              title={entry?.busy ? 'Generating medicine information…' : entry?.open && shown ? 'Close explanation' : 'Explain Medicine'}
+              disabled={entry?.busy}
+              onPress={() => void show(i)}
+            />
+            {entry?.busy && <LoadingRow text="Generating medicine information…" />}
+            {entry?.error && <Notice tone="danger">{entry.error}</Notice>}
+            {entry?.open && shown && <InfoBody info={shown} name={name} />}
+          </Panel>
         );
       })}
-    </>
+    </Screen>
   );
 }
 
 export default function MedicineInfoScreen() {
-  const { session } = useAuth();
   return (
-    <Screen>
-      {session === 'active' ? <MedicineInfoContent /> : <NeedsServer>{null}</NeedsServer>}
-    </Screen>
+    <NeedsServer title="Medicine information">
+      <Content />
+    </NeedsServer>
   );
 }
