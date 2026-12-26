@@ -124,7 +124,7 @@ function parseInstructions(value: unknown, analysisId: string): InstructionSnaps
 const rx = (id: string) => `/api/prescriptions/${encodeURIComponent(id)}`;
 const EXTRACTION_TIMEOUT = 120_000; // Gemini reading can take a while
 
-export async function uploadPrescription(image: Blob, mime: 'image/jpeg' | 'image/png', filename: string) {
+export async function uploadPrescription(image: Uint8Array | Blob, mime: 'image/jpeg' | 'image/png', filename: string) {
   return parseMedicines(
     await apiRequest('/api/prescriptions', {
       method: 'POST',

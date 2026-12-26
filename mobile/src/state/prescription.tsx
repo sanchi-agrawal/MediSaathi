@@ -219,7 +219,7 @@ function AccountPrescriptionProvider({
       onStep('preparing');
       const prepared = await prepareImage(image);
       onStep('uploading');
-      const uploaded = await api.uploadPrescription(prepared.blob, prepared.mime, prepared.filename);
+      const uploaded = await api.uploadPrescription(prepared.bytes, prepared.mime, prepared.filename);
       setExpired(false);
       setMedicines(uploaded);
       setInstructions(null);

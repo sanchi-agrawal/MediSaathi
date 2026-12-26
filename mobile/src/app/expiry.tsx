@@ -189,7 +189,7 @@ function ExpiryContent() {
         setStep('preparing');
         const prepared = await prepareImage(picked);
         setStep('uploading');
-        s = await uploadStrip(prepared.blob, prepared.mime, prepared.filename);
+        s = await uploadStrip(prepared.bytes, prepared.mime, prepared.filename);
         setSnapshot(s);
       }
       setStep('reading');

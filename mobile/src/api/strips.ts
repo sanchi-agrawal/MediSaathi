@@ -80,7 +80,7 @@ function parse(value: unknown): StripSnapshot {
 
 const path = (s: StripSnapshot) => `/api/strips/${encodeURIComponent(s.analysis_id)}`;
 
-export async function uploadStrip(image: Blob, mime: 'image/jpeg' | 'image/png', filename: string) {
+export async function uploadStrip(image: Uint8Array | Blob, mime: 'image/jpeg' | 'image/png', filename: string) {
   return parse(
     await apiRequest('/api/strips', {
       method: 'POST',

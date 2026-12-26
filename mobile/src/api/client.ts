@@ -12,9 +12,9 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 export interface RequestOptions {
   method?: HttpMethod;
-  /** JSON-serialisable body, or a Blob for raw file uploads. */
+  /** JSON-serialisable body, or bytes (Uint8Array) / a Blob for raw file uploads. */
   body?: unknown;
-  /** Extra headers, e.g. Content-Type for a Blob upload. */
+  /** Extra headers, e.g. Content-Type for a file upload. */
   headers?: Record<string, string>;
   timeoutMs?: number;
   signal?: AbortSignal;
@@ -29,8 +29,13 @@ export function setUnauthorizedListener(listener: UnauthorizedListener | null) {
   onUnauthorized = listener;
 }
 
-function isBlob(value: unknown): value is Blob {
-  return typeof Blob !== 'undefined' && value instanceof Blob;
+/** Raw file bodies: bytes (what the app sends) or a Blob. Anything else is sent as JSON. */
+function isRawBody(value: unknown): value is Uint8Array | ArrayBuffer | Blob {
+  return (
+    value instanceof ArrayBuffer ||
+    ArrayBuffer.isView(value) ||
+    (typeof Blob !== 'undefined' && value instanceof Blob)
+  );
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -45,8 +50,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   };
 
   let payload: BodyInit | undefined;
-  if (isBlob(body)) {
-    payload = body;
+  if (isRawBody(body)) {
+    payload = body as BodyInit;
   } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
     payload = JSON.stringify(body);

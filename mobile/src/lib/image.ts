@@ -1,5 +1,6 @@
 // Shrinks a photo before upload. The server accepts PNG/JPEG up to 10 MiB and
 // 8 megapixels; a 2400 px long edge keeps handwriting readable at ~4 MP.
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { ApiError } from '@/api/errors';
@@ -9,7 +10,8 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 export interface PreparedImage {
   uri: string;
-  blob: Blob;
+  /** The JPEG file's bytes, sent as the raw request body. */
+  bytes: Uint8Array;
   mime: 'image/jpeg';
   filename: string;
   width: number;
@@ -30,9 +32,10 @@ export async function prepareImage(source: { uri: string; width: number; height:
   context.release();
   rendered.release();
 
-  // Reading the local file through fetch gives a Blob we can send as the raw body.
-  const blob = await (await fetch(saved.uri)).blob();
-  if (blob.size === 0) throw new ApiError('image_validation_error', 'The photo could not be read. Please try another one.');
-  if (blob.size > MAX_BYTES) throw new ApiError('image_validation_error', 'The photo is too large even after resizing. Please try another one.');
-  return { uri: saved.uri, blob, mime: 'image/jpeg', filename: 'prescription.jpg', width: saved.width, height: saved.height };
+  // Read the bytes directly. (A Blob from fetch(file://) arrived at the server as an
+  // invalid image under Expo's native fetch; plain bytes are sent as they are.)
+  const bytes = new Uint8Array(await new File(saved.uri).arrayBuffer());
+  if (bytes.byteLength === 0) throw new ApiError('image_validation_error', 'The photo could not be read. Please try another one.');
+  if (bytes.byteLength > MAX_BYTES) throw new ApiError('image_validation_error', 'The photo is too large even after resizing. Please try another one.');
+  return { uri: saved.uri, bytes, mime: 'image/jpeg', filename: 'prescription.jpg', width: saved.width, height: saved.height };
 }
