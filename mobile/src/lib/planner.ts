@@ -184,3 +184,34 @@ export function computeSchedule(plans: Plan[], now: Date, budget = REMINDER_BUDG
   }
   return { notifications, perPlan, renewAt };
 }
+
+export interface CalendarEvent {
+  date: string;
+  time: string;
+  planId: string;
+  name: string;
+  amount: number;
+  unit: Unit;
+}
+
+/**
+ * Every planned dose in a month ("YYYY-MM"), grouped by date, for the
+ * website-style calendar and daily list. Uses only the user's entries.
+ */
+export function eventsForMonth(plans: Plan[], month: string): Map<string, CalendarEvent[]> {
+  const grouped = new Map<string, CalendarEvent[]>();
+  for (const plan of plans) {
+    for (let i = 0; i < plan.days; i++) {
+      const date = addDays(plan.startDate, i);
+      if (date.slice(0, 7) < month) continue;
+      if (date.slice(0, 7) > month) break;
+      for (const time of plan.times) {
+        const list = grouped.get(date) ?? [];
+        list.push({ date, time, planId: plan.id, name: plan.name, amount: plan.doseAmount, unit: plan.doseUnit });
+        grouped.set(date, list);
+      }
+    }
+  }
+  for (const list of grouped.values()) list.sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));
+  return new Map([...grouped].sort(([a], [b]) => a.localeCompare(b)));
+}

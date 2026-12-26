@@ -249,6 +249,7 @@ export function Button({
   disabled,
   small,
   accessibilityHint,
+  accessibilityLabel,
 }: {
   title: string;
   onPress: () => void;
@@ -259,6 +260,8 @@ export function Button({
   disabled?: boolean;
   small?: boolean;
   accessibilityHint?: string;
+  /** Spoken name when the visible title is a symbol (e.g. ‹ ›). */
+  accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
   const { t } = useLanguage();
@@ -271,7 +274,7 @@ export function Button({
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ? t(accessibilityLabel) : label}
       accessibilityHint={accessibilityHint ? t(accessibilityHint) : undefined}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       style={({ pressed }) => [

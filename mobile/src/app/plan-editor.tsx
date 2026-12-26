@@ -6,10 +6,12 @@ import { Pressable, View } from 'react-native';
 import { Checkbox, ChipGroup, TextField } from '@/components/form';
 import { AppText, Button, Card, EmptyState, Notice, Screen } from '@/components/ui';
 import { formatDate, formatTime } from '@/lib/format';
-import { addDays, formatDose, lastDate, toDateString, UNITS, type Plan, type PlanSource, type Unit } from '@/lib/planner';
+import { addDays, lastDate, toDateString, UNITS, type Plan, type PlanSource, type Unit } from '@/lib/planner';
 import { usePlanner } from '@/state/planner';
 import { usePrescription } from '@/state/prescription';
+import { translate, useLanguage } from '@/i18n';
 import { radius, spacing, TOUCH_TARGET, useTheme } from '@/theme';
+import { manualUnitHindi } from '@/web/i18n/manualPlannerHindi';
 import { Icon } from '@/components/Icon';
 
 type Prefillable = 'name' | 'strength' | 'days';
@@ -53,7 +55,7 @@ export default function PlanEditor() {
 function Missing({ message }: { message: string }) {
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Medicine' }} />
+      <Stack.Screen options={{ title: translate('Add a medicine') }} />
       <EmptyState icon="alert-circle" title="Not available" message={message}>
         <Button title="Back to planner" onPress={() => router.back()} />
       </EmptyState>
@@ -72,6 +74,8 @@ function EditorForm({
 }) {
   const { savePlan } = usePlanner();
   const { colors } = useTheme();
+  const { t, language } = useLanguage();
+  const unitLabel = (u: string) => (language === 'hi' ? (manualUnitHindi[u] ?? u) : u);
   // Pre-filled from the prescription: name, strength and duration only.
   // Dose amount, unit, times and start date always start empty.
   const [name, setName] = useState(existing?.name ?? prefill?.name ?? '');
@@ -158,18 +162,19 @@ function EditorForm({
   const prescriptionTag = (field: Prefillable) =>
     fromPrescription(field) ? (
       <View style={{ gap: spacing.xs }}>
-        <AppText variant="caption" color={colors.blue}>From your prescription</AppText>
+        <AppText variant="caption" color={colors.blue}>{t('From your prescription')}</AppText>
         <Checkbox
           checked={confirmed[field]}
           onChange={(v) => setConfirmed((c) => ({ ...c, [field]: v }))}
-          label={`This ${PREFILL_LABEL[field]} matches my prescription`}
+          label={translate(`This ${PREFILL_LABEL[field]} matches my prescription`)}
         />
       </View>
     ) : null;
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: existing ? 'Edit medicine' : 'Add medicine' }} />
+      <Stack.Screen options={{ title: translate(existing ? 'Edit manual schedule' : 'Add a medicine') }} />
+      <Notice>{"Demo planner — follow your clinician's instructions"}</Notice>
 
       {prefill && (
         <Notice tone="info">
@@ -180,31 +185,34 @@ function EditorForm({
       <Card>
         <TextField label="Medicine name" value={name} onChangeText={setName} maxLength={100} />
         {prescriptionTag('name')}
-        <TextField label="Strength (optional)" value={strength} onChangeText={setStrength} placeholder="e.g. 500 mg" maxLength={50} />
+        <TextField label="Strength (optional)" value={strength} onChangeText={setStrength} placeholder={t('e.g. 500 mg')} maxLength={50} />
         {prescriptionTag('strength')}
       </Card>
 
       <Card>
-        <AppText variant="subheading">Dose</AppText>
-        <TextField label="Amount each time" value={doseText} onChangeText={setDoseText} keyboardType="decimal-pad" placeholder="e.g. 1" />
+        <TextField label="Quantity per dose" value={doseText} onChangeText={setDoseText} keyboardType="decimal-pad" />
         <ChipGroup<Unit | ''>
           label="Unit"
-          options={UNITS.map((u) => ({ value: u, label: u }))}
+          translateOptions={false}
+          options={UNITS.map((u) => ({ value: u, label: unitLabel(u) }))}
           value={unit ?? ''}
           onChange={(v) => setUnit(v || null)}
         />
       </Card>
 
       <Card>
-        <AppText variant="subheading">Reminder times</AppText>
+        <AppText variant="subheading">{t('Preferred daily times')}</AppText>
+        <AppText variant="caption" muted>
+          {t('One event is created for each time you enter, on every day of the course. These are your entries, not prescribed recommendations.')}
+        </AppText>
         {source && (source.writtenPattern || source.writtenTiming || source.writtenLine) && (
           <View style={{ backgroundColor: colors.surfaceMuted, borderRadius: radius.md, padding: spacing.md, gap: 2 }}>
-            <AppText variant="caption" muted>As written on your prescription</AppText>
+            <AppText variant="caption" muted>{t('As written on your prescription')}</AppText>
             {source.writtenLine && <AppText>{source.writtenLine}</AppText>}
             {source.writtenPattern && <AppText variant="label">{source.writtenPattern}</AppText>}
             {source.writtenTiming && <AppText>{source.writtenTiming}</AppText>}
             <AppText variant="caption" muted>
-              MediSaathi does not turn this into times. Choose the times your doctor or pharmacist told you.
+              {t('MediSaathi does not turn this into times. Choose the times your doctor or pharmacist told you.')}
             </AppText>
           </View>
         )}
@@ -214,39 +222,39 @@ function EditorForm({
               key={t}
               onPress={() => setTimes((list) => list.filter((x) => x !== t))}
               accessibilityRole="button"
-              accessibilityLabel={`Remove ${formatTime(t)}`}
+              accessibilityLabel={translate('Remove time {0}', [formatTime(t)])}
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: TOUCH_TARGET, paddingHorizontal: spacing.md, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
               <AppText variant="label" color={colors.primary}>{formatTime(t)}</AppText>
               <Icon name="close" size={18} color={colors.primary} />
             </Pressable>
           ))}
         </View>
-        <Button title="Add a time" icon="time" variant="secondary" onPress={pickTime} disabled={times.length >= 12} />
+        <Button title="Add Time" icon="time" variant="secondary" onPress={pickTime} disabled={times.length >= 12} />
       </Card>
 
       <Card>
-        <AppText variant="subheading">Course</AppText>
-        <AppText variant="label">Start date</AppText>
+        <AppText variant="label">{t('Start date')}</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           <Button title="Today" variant={startDate === today ? 'primary' : 'secondary'} onPress={() => setStartDate(today)} />
           <Button title="Tomorrow" variant={startDate === addDays(today, 1) ? 'primary' : 'secondary'} onPress={() => setStartDate(addDays(today, 1))} />
           <Button title="Pick a date" icon="calendar" variant="ghost" onPress={pickDate} />
         </View>
-        <AppText muted>{startDate ? formatDate(startDate) : 'No start date chosen'}</AppText>
-        <TextField label="Duration (days)" value={daysText} onChangeText={setDaysText} keyboardType="number-pad" />
+        <AppText muted>{startDate ? formatDate(startDate) : t('No start date chosen')}</AppText>
+        <TextField label="Duration in days" value={daysText} onChangeText={setDaysText} keyboardType="number-pad" />
         {prescriptionTag('days')}
       </Card>
 
       {missing.length === 0 && unit && startDate ? (
         <Notice tone="success" title="Ready to schedule">
-          {`${days * times.length} reminders: ${formatDose(dose, unit)} at ${times.map(formatTime).join(', ')}, from ${formatDate(startDate)} to ${formatDate(lastDate({ startDate, days }))}.`}
+          {translate('{0} reminders: {1} at {2}, from {3} to {4}.', [days * times.length, `${dose} ${unitLabel(unit)}`, times.map(formatTime).join(', '), formatDate(startDate), formatDate(lastDate({ startDate, days }))])}
         </Notice>
       ) : (
-        <Notice tone="warning" title="Still needed">{missing.join(' · ')}</Notice>
+        <Notice tone="warning" title="Still needed">{missing.map((m) => translate(m)).join(' · ')}</Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
 
-      <Button title={existing ? 'Save changes' : 'Add to planner'} icon="checkmark" loading={saving} disabled={missing.length > 0} onPress={() => void save()} />
+      <Button title="Generate Schedule" icon="checkmark" loading={saving} disabled={missing.length > 0} onPress={() => void save()} />
+      {existing && <Button title="Cancel editing" variant="secondary" onPress={() => router.back()} />}
     </Screen>
   );
 }

@@ -19,12 +19,12 @@ import {
 } from '@/api/strips';
 import { Checkbox, ChipGroup, TextField } from '@/components/form';
 import { NeedsServer } from '@/components/ServerStatusCard';
-import { AppText, Button, Card, LoadingRow, Notice, Screen } from '@/components/ui';
+import { AppText, Badge, Button, Card, LoadingRow, Notice, PageHeading, Panel, PanelHeading, Screen, TextLink } from '@/components/ui';
+import { translate, useLanguage } from '@/i18n';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
 import { prepareImage } from '@/lib/image';
 import { formatDate } from '@/lib/format';
-import { useAuth } from '@/state/auth';
 import { radius, useTheme } from '@/theme';
 
 const KIND_LABEL: Record<LabelKind, string> = {
@@ -139,6 +139,7 @@ function Result({ snapshot, onEdit, onNew }: { snapshot: StripSnapshot; onEdit: 
   const view = status ? STATUS[status.state] : STATUS.unclear;
   return (
     <>
+      <ExpiryStatus snapshot={snapshot} />
       <Notice tone={view.tone} title={view.title}>
         {view.text}
       </Notice>
@@ -176,7 +177,7 @@ function ExpiryContent() {
       setError('This strip photo is no longer on the server (it keeps it for at most 30 minutes). Please take the photo again.');
       return;
     }
-    setError(userMessage(e));
+    setError(translate(userMessage(e)));
   }
 
   async function read(existing?: StripSnapshot) {
@@ -203,10 +204,10 @@ function ExpiryContent() {
   }
 
   if (step) {
-    const text = step === 'preparing' ? 'Preparing your photo…' : step === 'uploading' ? 'Uploading securely…' : 'Reading the strip… (AI, usually 5 to 20 seconds)';
+    const text = step === 'preparing' ? 'Preparing your photo…' : step === 'uploading' ? 'Uploading and validating your image…' : 'Analyzing strip…';
     return (
       <Card>
-        <LoadingRow text={text} detail={`${elapsed}s elapsed`} />
+        <LoadingRow text={text} detail={translate('{0} s elapsed', [elapsed])} />
       </Card>
     );
   }
@@ -242,7 +243,8 @@ function ExpiryContent() {
       )}
 
       {!snapshot && (
-        <>
+        <Panel>
+          <PanelHeading icon="scan" title="Your medicine-strip image" description="Separate from every prescription image and confirmation." />
           {picked ? (
             <Image
               source={{ uri: picked.uri }}
@@ -251,32 +253,64 @@ function ExpiryContent() {
               accessibilityLabel="Selected strip photo"
             />
           ) : (
-            <Card>
-              <AppText variant="subheading">For the best result</AppText>
-              <AppText variant="caption" muted>{'• Photograph the side with the printed dates\n• Hold the strip flat; avoid glare on the foil\n• Make sure EXP and MFG are sharp'}</AppText>
-            </Card>
+            <AppText variant="caption" muted>
+              {translate('Photograph the side with the printed dates. Hold the strip flat and avoid glare on the foil.')}
+            </AppText>
           )}
-          {picked && <Button title="Read expiry" icon="sparkles" onPress={() => void read()} />}
-          <Button title={picked ? 'Retake photo' : 'Take a photo'} icon="camera" variant={picked ? 'secondary' : 'primary'} onPress={() => void takePhoto()} />
+          <Button title={picked ? 'Retake photo' : ' Take photo'} icon="camera" variant={picked ? 'secondary' : 'primary'} onPress={() => void takePhoto()} />
           <Button title="Choose from gallery" icon="images" variant="secondary" onPress={() => void chooseFromGallery()} />
           {cameraDenied && (
             <Notice tone="warning" title="Camera permission needed">
               <AppText variant="caption">Allow camera access in Settings, or choose a photo from your gallery instead.</AppText>
-              <Button title="Open settings" variant="ghost" onPress={() => void Linking.openSettings()} />
+              <TextLink title="Open settings" onPress={() => void Linking.openSettings()} />
             </Notice>
           )}
-        </>
+          <Button title="Analyze strip with AI" icon="scan" disabled={!picked} onPress={() => void read()} />
+          <AppText variant="caption" muted>
+            {translate('Only an explicit action submits the image. Gemini mode performs real OCR; offline fixture mode returns static simulated data.')}
+          </AppText>
+        </Panel>
       )}
+      {!snapshot?.confirmed && <ExpiryStatus snapshot={null} />}
     </>
   );
 }
 
-export default function Expiry() {
-  const { session } = useAuth();
+/** The website's "Expiry status" panel: the server's state, shown exactly. */
+function ExpiryStatus({ snapshot }: { snapshot: StripSnapshot | null }) {
+  const { t } = useLanguage();
+  const status = snapshot?.confirmed ? snapshot.expiry_status : null;
+  const state = status?.state ?? 'unclear';
   return (
-    <Screen>
-      {session === 'active' ? <ExpiryContent /> : <NeedsServer>{null}</NeedsServer>}
-      <Notice tone="info">The expiry check compares dates only. When in doubt, ask a pharmacist.</Notice>
-    </Screen>
+    <Panel accessibilityLabel={t('Expiry status')}>
+      {status && <AppText variant="caption" muted>{`${t('Compared on')}: ${status.as_of}`}</AppText>}
+      <AppText variant="heading">
+        {t(state === 'expired' ? 'Expired' : state === 'not_expired_by_date' ? 'Not expired according to the confirmed date' : 'Expiry date unclear / not confirmed')}
+      </AppText>
+      <AppText variant="caption" muted>
+        {t('Month-only dates are compared by calendar month: a past month is expired, a future month is not expired by date, and the current month remains unclear. No expiry day is invented.')}
+      </AppText>
+      <AppText variant="caption" muted>
+        {t('A printed expiry date does not establish medicine safety or storage quality.')}
+      </AppText>
+    </Panel>
+  );
+}
+
+export default function Expiry() {
+  return (
+    <NeedsServer title="Medicine Strip Expiry Scanner">
+      <Screen>
+        <PageHeading
+          eyebrow="CHECK THE SMALL PRINT"
+          title="Medicine Strip Expiry Scanner"
+          description="Transcribe printed strip labels. Keep unclear dates unknown."
+          action={<Badge tone="coral">Temporary workspace · prescriptions are not saved to your account</Badge>}
+        />
+        <ExpiryContent />
+        <Notice>Never infer expiry from manufacturing/batch dates, an unclear label or shelf life. USE BEFORE is preserved separately. Verify all details with a pharmacist.</Notice>
+        <Notice>A product link inside this photo is not an association with a prescription medicine. This workflow creates no medicine inventory, schedule or reminders.</Notice>
+      </Screen>
+    </NeedsServer>
   );
 }

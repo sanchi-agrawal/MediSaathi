@@ -99,3 +99,25 @@ test('dose wording', () => {
   assert.equal(formatDose(0.5, 'tablet'), '0.5 tablets');
   assert.equal(formatDose(5, 'mL'), '5 mL');
 });
+
+test('eventsForMonth groups only the requested month, in time order', async () => {
+  const { eventsForMonth } = await import('../src/lib/planner');
+  const plan = {
+    id: 'p1',
+    name: 'Fictional A',
+    strength: null,
+    doseAmount: 1,
+    doseUnit: 'tablet' as const,
+    times: ['08:00', '20:00'],
+    startDate: '2026-01-30',
+    days: 4,
+    source: null,
+    createdAt: 0,
+  };
+  const jan = eventsForMonth([plan], '2026-01');
+  const feb = eventsForMonth([plan], '2026-02');
+  assert.deepEqual([...jan.keys()], ['2026-01-30', '2026-01-31']);
+  assert.deepEqual([...feb.keys()], ['2026-02-01', '2026-02-02']);
+  assert.deepEqual(jan.get('2026-01-30')!.map((e) => e.time), ['08:00', '20:00']);
+  assert.equal(eventsForMonth([plan], '2026-03').size, 0);
+});
