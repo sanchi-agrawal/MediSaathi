@@ -6,7 +6,9 @@ import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { validatePlan, type Plan } from '@/lib/planner';
+import { getLanguage, translate, useLanguage } from '@/i18n';
+import { formatDose, validatePlan, type Plan } from '@/lib/planner';
+import { manualUnitHindi } from '@/web/i18n/manualPlannerHindi';
 import * as reminders from '@/lib/reminders';
 import type { ReminderPermissions, SyncResult } from '@/lib/reminders';
 import { useAuth } from './auth';
@@ -96,7 +98,12 @@ function AccountPlannerProvider({
     queue.current = queue.current.then(async () => {
       setSyncing(true);
       try {
-        const result = await reminders.syncReminders(list, { hideNames: hideNamesRef.current });
+        const hi = getLanguage() === 'hi';
+        const result = await reminders.syncReminders(list, {
+          hideNames: hideNamesRef.current,
+          t: translate,
+          doseLabel: hi ? (amount, unit) => `${amount} ${manualUnitHindi[unit] ?? unit}` : formatDose,
+        });
         setLastSync(result);
         setPermissions(result.permissions);
         setSyncError(null);
@@ -176,6 +183,15 @@ function AccountPlannerProvider({
     });
     return () => sub.remove();
   }, [userId, runSync, setPermissions]);
+
+  // Reminder text follows the app language: reschedule when it changes.
+  const { language } = useLanguage();
+  const lastLanguage = useRef(language);
+  useEffect(() => {
+    if (lastLanguage.current === language) return;
+    lastLanguage.current = language;
+    if (userId && loaded) runSync(plansRef.current);
+  }, [language, userId, loaded, runSync]);
 
   // Tapping a reminder opens the planner.
   useEffect(() => {

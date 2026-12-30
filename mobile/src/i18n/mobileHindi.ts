@@ -343,6 +343,15 @@ export const mobileHindi: Record<string, string> = {
   'Direction for this medicine': 'इस दवा का निर्देश',
   'Not linked': 'जोड़ा नहीं गया',
   'Direction for medicine {0}': 'दवा {0} का निर्देश',
+  // Reminder notifications (medicine names stay as written).
+  'Time for {0}': '{0} लेने का समय',
+  'Open MediSaathi to see which medicine and how much.': 'कौन-सी दवा और कितनी लेनी है, यह देखने के लिए MediSaathi खोलें।',
+  'Keep your medicine reminders going': 'अपने दवा रिमाइंडर जारी रखें',
+  'Open MediSaathi so it can schedule your next reminders.': 'MediSaathi खोलें ताकि वह आपके अगले रिमाइंडर तय कर सके।',
+  'MediSaathi test reminder': 'MediSaathi परीक्षण रिमाइंडर',
+  'Reminders are working on this phone.': 'इस फ़ोन पर रिमाइंडर काम कर रहे हैं।',
+  'The shared demo account cannot be renamed, changed or deleted. Create your own fictional account to try these settings.':
+    'साझा डेमो खाते का नाम, पासवर्ड नहीं बदला जा सकता और न ही उसे हटाया जा सकता है। ये सेटिंग आज़माने के लिए अपना काल्पनिक खाता बनाएँ।',
   'Pick the line written for this medicine. MediSaathi does not guess this link. A dose, unit and duration written in that line can then fill in your planner for you to check.':
     'इस दवा के लिए लिखी पंक्ति चुनें। MediSaathi यह जोड़ खुद अनुमान से नहीं बनाता। उस पंक्ति में लिखी खुराक, इकाई और अवधि फिर आपके प्लानर में भर सकती है, जिसे आप जाँचेंगे।',
   'Some directions could not be linked': 'कुछ निर्देश जोड़े नहीं जा सके',

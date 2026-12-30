@@ -4,7 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance, AndroidNotificationVisibility } from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
 
-import { computeSchedule, doseNotificationText, type Plan, type Schedule } from './planner';
+import { computeSchedule, doseNotificationText, formatDose, untranslated, type Plan, type Schedule, type Translator, type Unit } from './planner';
 
 const CHANNEL_ID = 'medicine-reminders';
 
@@ -101,7 +101,12 @@ export interface SyncResult {
  * Replaces all scheduled reminders with the current plans' reminders.
  * With hideNames, dose reminders use generic text (see doseNotificationText).
  */
-export async function syncReminders(plans: Plan[], options: { hideNames: boolean }, now = new Date()): Promise<SyncResult> {
+export async function syncReminders(
+  plans: Plan[],
+  options: { hideNames: boolean; t?: Translator; doseLabel?: (amount: number, unit: Unit) => string },
+  now = new Date(),
+): Promise<SyncResult> {
+  const t = options.t ?? untranslated;
   const channelId = await ensureChannel();
   const permissions = await getReminderPermissions();
   const schedule = computeSchedule(plans, now);
@@ -120,10 +125,10 @@ export async function syncReminders(plans: Plan[], options: { hideNames: boolean
     const plan = item.planId ? byId.get(item.planId) : undefined;
     const content: Notifications.NotificationContentInput =
       item.kind === 'dose' && plan
-        ? { ...doseNotificationText(plan, options.hideNames), data: { planId: plan.id, kind: 'dose' } }
+        ? { ...doseNotificationText(plan, options.hideNames, t, options.doseLabel ?? formatDose), data: { planId: plan.id, kind: 'dose' } }
         : {
-            title: 'Keep your medicine reminders going',
-            body: 'Open MediSaathi so it can schedule your next reminders.',
+            title: t('Keep your medicine reminders going'),
+            body: t('Open MediSaathi so it can schedule your next reminders.'),
             data: { kind: 'renew' },
           };
     await Notifications.scheduleNotificationAsync({
@@ -136,10 +141,10 @@ export async function syncReminders(plans: Plan[], options: { hideNames: boolean
 }
 
 /** A one-off reminder 10 seconds from now, to check notifications work on this phone. */
-export async function sendTestReminder() {
+export async function sendTestReminder(t: Translator = untranslated) {
   const channelId = await ensureChannel();
   await Notifications.scheduleNotificationAsync({
-    content: { title: 'MediSaathi test reminder', body: 'Reminders are working on this phone.', data: { kind: 'test' } },
+    content: { title: t('MediSaathi test reminder'), body: t('Reminders are working on this phone.'), data: { kind: 'test' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(Date.now() + 10_000), channelId },
   });
 }

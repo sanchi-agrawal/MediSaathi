@@ -91,7 +91,7 @@ function ReminderSetup() {
         title={testSent ? 'Test reminder coming in 10 seconds…' : 'Send a test reminder'}
         disabled={testSent}
         onPress={async () => {
-          await sendTestReminder();
+          await sendTestReminder(translate);
           setTestSent(true);
           setTimeout(() => setTestSent(false), 12_000);
         }}
@@ -153,7 +153,7 @@ function PlanCard({ plan, status, notificationsOn }: { plan: Plan; status?: Plan
     <Panel>
       <AppText variant="heading">{`${plan.name}${plan.strength ? ` ${plan.strength}` : ''}`}</AppText>
       {plan.source && <Badge tone="blue">From your prescription</Badge>}
-      <AppText>{`${plan.doseAmount} ${unit(plan.doseUnit)} · ${plan.times.join(', ')}`}</AppText>
+      <AppText>{`${plan.doseAmount} ${unit(plan.doseUnit)} · ${plan.times.map(formatTime).join(', ')}`}</AppText>
       {(
         [
           ['Start date', formatDate(plan.startDate)],

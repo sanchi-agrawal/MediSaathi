@@ -283,7 +283,7 @@ function ExpiryStatus({ snapshot }: { snapshot: StripSnapshot | null }) {
   const state = status?.state ?? 'unclear';
   return (
     <Panel accessibilityLabel={t('Expiry status')}>
-      {status && <AppText variant="caption" muted>{`${t('Compared on')}: ${status.as_of}`}</AppText>}
+      {status && <AppText variant="caption" muted>{`${t('Compared on')}: ${formatDate(status.as_of)}`}</AppText>}
       <AppText variant="heading">
         {t(state === 'expired' ? 'Expired' : state === 'not_expired_by_date' ? 'Not expired according to the confirmed date' : 'Expiry date unclear / not confirmed')}
       </AppText>

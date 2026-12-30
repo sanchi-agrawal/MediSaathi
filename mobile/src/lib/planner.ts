@@ -100,11 +100,21 @@ export function dosesBetween(plan: Plan, from: Date, to: Date): DoseEvent[] {
  * Notification text for one dose. With names hidden, nothing identifies the
  * medicine: Android lock screens show notification text as-is.
  */
-export function doseNotificationText(plan: Plan, hideNames: boolean): { title: string; body: string } {
-  if (hideNames) return { title: 'Time for your medicine', body: 'Open MediSaathi to see which medicine and how much.' };
+/** Translates interface copy. The default only fills "{0}" slots (English, and tests). */
+export type Translator = (text: string, values?: readonly unknown[]) => string;
+export const untranslated: Translator = (text, values = []) => text.replace(/\{(\d+)\}/g, (_m, i) => String(values[Number(i)] ?? ''));
+
+/** Notification text for one dose. Medicine names and strengths are never translated. */
+export function doseNotificationText(
+  plan: Plan,
+  hideNames: boolean,
+  t: Translator = untranslated,
+  doseLabel: (amount: number, unit: Unit) => string = formatDose,
+): { title: string; body: string } {
+  if (hideNames) return { title: t('Time for your medicine'), body: t('Open MediSaathi to see which medicine and how much.') };
   return {
-    title: `Time for ${plan.name}`,
-    body: `${formatDose(plan.doseAmount, plan.doseUnit)}${plan.strength ? ` · ${plan.strength}` : ''}`,
+    title: t('Time for {0}', [plan.name]),
+    body: `${doseLabel(plan.doseAmount, plan.doseUnit)}${plan.strength ? ` · ${plan.strength}` : ''}`,
   };
 }
 

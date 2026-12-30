@@ -42,6 +42,7 @@ const FORM_ERRORS: Record<string, string> = {
   password_mismatch: 'Passwords must match.',
   current_password_incorrect: 'Current password is incorrect.',
   deletion_confirmation_required: 'Enter your current password and explicitly confirm deletion.',
+  demo_account_protected: 'The shared demo account cannot be renamed, changed or deleted. Create your own fictional account to try these settings.',
 };
 
 function SectionTitle({ icon, title, danger }: { icon: IconName; title: string; danger?: boolean }) {

@@ -29,6 +29,15 @@ test('visible reminder text shows name, dose and strength', () => {
   assert.deepEqual(doseNotificationText(plan, false), { title: 'Time for Dolo 650', body: '1 tablet · 650 mg' });
 });
 
+test('Hindi reminder text translates the copy and unit but keeps the medicine name and strength as written', () => {
+  const hindi: Record<string, string> = { 'Time for {0}': '{0} लेने का समय', 'Time for your medicine': 'दवा का समय' };
+  const t = (text: string, values: readonly unknown[] = []) =>
+    (hindi[text] ?? text).replace(/\{(\d+)\}/g, (_m, i) => String(values[Number(i)] ?? ''));
+  const unit = (amount: number) => `${amount} गोली`;
+  assert.deepEqual(doseNotificationText(plan, false, t, unit), { title: 'Dolo 650 लेने का समय', body: '1 गोली · 650 mg' });
+  assert.equal(doseNotificationText(plan, true, t, unit).title, 'दवा का समय');
+});
+
 test('doses due between two moments include the end and exclude the start', () => {
   const from = localMoment('2027-01-10', '08:00');
   const to = localMoment('2027-01-10', '20:00');
