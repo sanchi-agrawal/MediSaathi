@@ -115,15 +115,25 @@ class LocalAccounts:
             with db:yield db
         finally:db.close()
 
-    def throttle(self,ip):
+    # Per-account limit stops password guessing against one email; the per-connection
+    # limit is only a backstop, because behind a hosting proxy every visitor can share
+    # one client address and a low shared limit would lock out several demo users at once.
+    EMAIL_LIMIT=10
+    CLIENT_LIMIT=300
+
+    def throttle(self,ip,email=None):
         # Persistent bounded window. Proxy headers are deliberately not trusted.
-        now=int(time.time());key=digest(ip)
+        now=int(time.time())
+        buckets=[(digest('client:'+ip),self.CLIENT_LIMIT)]
+        if email:buckets.append((digest('email:'+email.casefold()),self.EMAIL_LIMIT))
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM auth_limits WHERE started < ?',(now-900,))
-            row=db.execute('SELECT count FROM auth_limits WHERE bucket=?',(key,)).fetchone()
-            if row and row['count']>=30:reject(429,'rate_limited','Too many attempts. Try again later.')
-            db.execute('INSERT INTO auth_limits VALUES (?,?,1) ON CONFLICT(bucket) DO UPDATE SET count=count+1',(key,now))
+            for key,limit in buckets:
+                row=db.execute('SELECT count FROM auth_limits WHERE bucket=?',(key,)).fetchone()
+                if row and row['count']>=limit:reject(429,'rate_limited','Too many attempts. Try again later.')
+            for key,_ in buckets:
+                db.execute('INSERT INTO auth_limits VALUES (?,?,1) ON CONFLICT(bucket) DO UPDATE SET count=count+1',(key,now))
 
     def signup(self,body):
         hashed=self.hasher.hash(body.password)
@@ -285,11 +295,11 @@ def create_local_app(path=None,*,offline=False,secure=None):
         return response
     @app.post(PREFIX+'/signup')
     def signup(body:Signup,request:Request):
-        service.throttle(request.client.host)
+        service.throttle(request.client.host,body.email)
         return session_response(service.signup(body),request)
     @app.post(PREFIX+'/login')
     def login(body:Login,request:Request):
-        service.throttle(request.client.host)
+        service.throttle(request.client.host,body.email)
         return session_response(service.login(body),request)
     @app.get(PREFIX+'/me')
     def me(request:Request):
@@ -311,7 +321,7 @@ def create_local_app(path=None,*,offline=False,secure=None):
         return {'user':service.update_profile(request.cookies.get(COOKIE),body.full_name)}
     @app.post(PREFIX+'/change-password')
     def change_password(body:PasswordChange,request:Request):
-        service.require_identity(request.cookies.get(COOKIE));service.throttle(request.client.host)
+        user=service.require_identity(request.cookies.get(COOKIE));service.throttle(request.client.host,user['email'])
         service.secured_change(request.cookies.get(COOKIE),body.current_password,app.state.sessions,new_password=body.new_password)
         return cleared_response(request,{'password_changed':True,'signed_out':True})
     @app.post(PREFIX+'/clear-workspace')
@@ -320,7 +330,7 @@ def create_local_app(path=None,*,offline=False,secure=None):
         return {'workspace_cleared':True}
     @app.post(PREFIX+'/delete-account')
     def delete_account(body:DeleteAccount,request:Request):
-        service.require_identity(request.cookies.get(COOKIE));service.throttle(request.client.host)
+        user=service.require_identity(request.cookies.get(COOKIE));service.throttle(request.client.host,user['email'])
         service.secured_change(request.cookies.get(COOKIE),body.current_password,app.state.sessions,delete=True)
         return cleared_response(request,{'account_deleted':True,'signed_out':True,'medical_archives_deleted':False})
     @app.get('/api/local-info')

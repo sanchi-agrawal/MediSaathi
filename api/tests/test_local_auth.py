@@ -111,8 +111,24 @@ def test_https_cookie_and_rate_limit(tmp_path):
     c=TestClient(app,base_url='https://localhost',headers=HEADERS)
     assert 'Secure' in signup(c).headers['set-cookie']
     assert c.get(PREFIX+'/me').status_code==200
-    for _ in range(29):app.state.local_accounts.throttle('testclient')
+    service=app.state.local_accounts
+    for _ in range(service.CLIENT_LIMIT-1):service.throttle('testclient')
     assert login(c).status_code==429
+
+def test_many_people_behind_one_address_are_not_locked_out(local):
+    # A hosting proxy can make every visitor share one client address.
+    c,app=local
+    for n in range(25):
+        assert signup(c,email=f'judge{n}@example.test').status_code==200
+
+def test_repeated_attempts_on_one_email_are_limited(local):
+    c,app=local
+    assert signup(c).status_code==200
+    for _ in range(app.state.local_accounts.EMAIL_LIMIT-1):
+        assert login(c,password='Wrong-password-1').status_code==401
+    r=login(c)
+    assert r.status_code==429 and r.json()['detail']['category']=='rate_limited'
+    assert login(c,email='other@example.test').status_code==401
 
 @pytest.mark.parametrize('changes',[{'full_name':' '},{'full_name':'123'},{'email':'invalid'},{'password':'short'},{'verified':True}])
 def test_invalid_signup_is_safe_json(local,changes):
