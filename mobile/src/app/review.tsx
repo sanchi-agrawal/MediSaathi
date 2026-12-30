@@ -155,10 +155,18 @@ function ReviewContent() {
 }
 
 function ReviewForm({ medicines, instructions, imageUri }: { medicines: MedicineSnapshot; instructions: InstructionSnapshot | null; imageUri: string | null }) {
-  const { saveAndConfirm, clear } = usePrescription();
+  const { saveAndConfirm, clear, prefill } = usePrescription();
   const { colors } = useTheme();
   const { t } = useLanguage();
   const [records, setRecords] = useState<MedicineRecord[]>(() => medicines.records ?? []);
+  // Which written direction belongs to each medicine: only ever the user's choice.
+  const [links, setLinks] = useState<(string | null)[]>(() =>
+    (medicines.records ?? []).map((_, i) => {
+      const p = prefill?.medicines[i];
+      return p?.relationship === 'confirmed_link' ? p.instruction_id : null;
+    }),
+  );
+  const [linkWarning, setLinkWarning] = useState(false);
   const [durations, setDurations] = useState<string[]>(() => (medicines.records ?? []).map((r) => (r.duration_days ? String(r.duration_days) : '')));
   const [dirty, setDirty] = useState(false);
   const [ack, setAck] = useState(false);
@@ -171,6 +179,13 @@ function ReviewForm({ medicines, instructions, imageUri }: { medicines: Medicine
   function edit(index: number, patch: Partial<MedicineRecord>) {
     // As on the website: any edit flags the record for review and removes confirmation.
     setRecords((list) => list.map((r, i) => (i === index ? { ...r, ...patch, needs_review: true } : r)));
+    setDirty(true);
+    setAck(false);
+  }
+  function pickDirection(index: number, id: string) {
+    const chosen = id || null;
+    // A direction belongs to one medicine: choosing it here unlinks it elsewhere.
+    setLinks((list) => list.map((x, i) => (i === index ? chosen : chosen && x === chosen ? null : x)));
     setDirty(true);
     setAck(false);
   }
@@ -194,7 +209,8 @@ function ReviewForm({ medicines, instructions, imageUri }: { medicines: Medicine
         frequency_pattern: r.frequency_pattern?.trim() || null,
         timing: r.timing?.trim() || null,
       }));
-      await saveAndConfirm(clean);
+      const failed = await saveAndConfirm(clean, links);
+      setLinkWarning(failed > 0);
       setDirty(false);
     } catch (e) {
       setError({ message: translate(userMessage(e)), gone: e instanceof ApiError && e.category === 'workspace_expired' });
@@ -233,6 +249,11 @@ function ReviewForm({ medicines, instructions, imageUri }: { medicines: Medicine
         )}
       </AppText>
 
+      {confirmed && linkWarning && (
+        <Notice tone="warning" title="Some directions could not be linked">
+          Your medicines are confirmed. For the unlinked ones, enter the dose and duration yourself in the planner.
+        </Notice>
+      )}
       {confirmed && (
         <>
           <Notice tone="success" title="Medicines confirmed">
@@ -283,6 +304,24 @@ function ReviewForm({ medicines, instructions, imageUri }: { medicines: Medicine
             editable={!busy}
           />
           <TextField label={LABELS.timing} value={record.timing ?? ''} onChangeText={(v) => editText(index, 'timing', v)} placeholder={t('Unknown / not recorded')} editable={!busy} />
+          {instructions?.status === 'succeeded' && directions.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <ChipGroup<string>
+                label="Direction for this medicine"
+                groupLabel={t('Direction for medicine {0}', [index + 1])}
+                translateOptions={false}
+                options={[
+                  { value: '', label: t('Not linked') },
+                  ...directions.map((d, i) => ({ value: d.instruction_id, label: `${i + 1}. ${d.raw_text ?? t('Unknown / not recorded')}` })),
+                ]}
+                value={links[index] ?? ''}
+                onChange={(v) => !busy && pickDirection(index, v)}
+              />
+              <AppText variant="caption" muted>
+                {t('Pick the line written for this medicine. MediSaathi does not guess this link. A dose, unit and duration written in that line can then fill in your planner for you to check.')}
+              </AppText>
+            </View>
+          )}
           {(['confidence', 'needs_review'] as const).map((field) => {
             const value = original[index]?.[field] ?? record[field];
             return (

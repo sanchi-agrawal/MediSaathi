@@ -148,12 +148,15 @@ export function ChipGroup<T extends string>({
   value,
   onChange,
   translateOptions = true,
+  groupLabel,
 }: {
   label?: string;
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
   translateOptions?: boolean;
+  /** Screen-reader name when several groups share one visible label (already translated); read before each option. */
+  groupLabel?: string;
 }) {
   const { colors } = useTheme();
   const { t } = useLanguage();
@@ -164,14 +167,16 @@ export function ChipGroup<T extends string>({
           {t(label)}
         </AppText>
       ) : null}
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={label ? t(label) : undefined}>
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={groupLabel ?? (label ? t(label) : undefined)}>
         {options.map((option) => {
           const selected = option.value === value;
+          const text = translateOptions ? t(option.label) : option.label;
           return (
             <Pressable
               key={option.value}
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
+              accessibilityLabel={groupLabel ? `${groupLabel}: ${text}` : undefined}
               accessibilityState={{ selected }}
               style={[
                 styles.chip,
@@ -181,7 +186,7 @@ export function ChipGroup<T extends string>({
                 },
               ]}>
               <AppText variant="label" color={selected ? colors.activeFg : colors.secondaryText}>
-                {translateOptions ? t(option.label) : option.label}
+                {text}
               </AppText>
             </Pressable>
           );

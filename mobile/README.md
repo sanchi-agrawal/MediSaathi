@@ -135,19 +135,21 @@ Run it after the website's styles, wording or translations change, then run the 
 
 ## 6. Three-minute demo script
 
+See [docs/DEMO-DAY.md](docs/DEMO-DAY.md) for keeping the server awake and the full 10-minute checklist.
+
 **Before you start (about 5 minutes ahead):**
 - Open the app so the server wakes up. **Overview** should show **Connected to MediSaathi**.
 - Sign up a fresh fictional account. Accounts on the demo server can disappear when it restarts.
 - On **Schedule**, allow notifications (and exact timing in the APK). Tap **Send a test reminder** once.
-- Show `api/smoke/fictional_demo.png` on a laptop screen.
+- Show `docs/demo/fictional_rx_written_dose.png` on a laptop screen. It writes each dose ("1 tablet twice daily"), so the planner can pre-fill the dose too. `api/smoke/fictional_demo.png` ("1 - 0 - 1") also works, but you type the dose.
 
 | Time | Do | Say |
 | --- | --- | --- |
 | 0:00 | Show the welcome page; turn the anatomy model and tap an organ. Switch to **हिंदी** and back. | "MediSaathi is the same product as our website, now native on Android, in English and Hindi." |
 | 0:20 | **Analysis** → **Take photo** of the laptop screen → **Analyze Prescription with AI**. | "The photo is resized and sent to our server. Gemini runs there, never on the phone." |
-| 0:50 | On **Review extracted medicines**, point out a flag, tick the review box, **Confirm medicines**. | "The AI can misread handwriting, so nothing is used until a person confirms it." |
-| 1:20 | **Add medicines to planner** → **Add a medicine** on Dolo 650. | "Name, strength and duration come from the prescription, labelled and ticked. The '1-0-1' stays as written; we never guess times." |
-| 1:40 | Quantity 1, **tablet**, **Add Time** 1 minute ahead, **Today**, tick the duration, **Generate Schedule**. | "One reminder per dose, never past the end of the course. Here's the next dose, and how far ahead they're scheduled." |
+| 0:50 | On **Review extracted medicines**, point out a flag. Under each medicine, pick its line in **Direction for this medicine**. Tick the review box, **Confirm medicines**. | "The AI reads medicines and directions separately and can misread handwriting, so a person links them and confirms everything." |
+| 1:20 | **Add medicines to planner** → **Add a medicine** on Dolo 650. | "Name, strength, dose and duration come from the prescription, each labelled and ticked, and the reader's flag stays visible. The written direction stays as written; we never guess times." |
+| 1:40 | Tick each value, **Add Time** 1 minute ahead, **Today**, **Generate Schedule**. | "One reminder per dose, never past the end of the course. Here's the next dose, and how far ahead they're scheduled." |
 | 2:15 | Lock the phone and wait for the reminder. | "On the lock screen it just says 'Time for your medicine'. Names are hidden by default." |
 | 2:35 | Unlock, tap the reminder: **Schedule** opens on **Due in the last 2 hours**. | "The details are inside the app." |
 | 2:45 | Optional: **More** → **Strip Expiry** or **Medicine pricing**. | "Expiry status comes straight from the server. Prices are labelled provisional and historical, and we don't rank them." |

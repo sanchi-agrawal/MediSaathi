@@ -386,7 +386,7 @@ export default function Planner() {
         <Panel>
           <AppText variant="heading">{t('From your confirmed prescription')}</AppText>
           <AppText variant="caption" muted>
-            {t('Name, strength and duration are filled in from your prescription. You choose the dose, start date and times; the written pattern is shown as written and never turned into times.')}
+            {t('Name, strength and duration are filled in from your prescription, and the dose too when it is written in the direction you linked. You check each one and choose the start date and times; the written pattern is shown as written and never turned into times.')}
           </AppText>
           {pending.map(({ record, index }) => (
             <View key={index} style={{ gap: 6, paddingTop: 10, borderTopWidth: 1, borderColor: colors.border }}>

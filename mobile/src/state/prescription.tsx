@@ -11,6 +11,7 @@ import { AppState } from 'react-native';
 import { ApiError } from '@/api/errors';
 import * as api from '@/api/prescriptions';
 import type { InstructionSnapshot, MedicineRecord, MedicineSnapshot } from '@/api/prescriptions';
+import { getPlannerPrefill, linkDirection, type PlannerPrefill } from '@/api/scheduling';
 import { prepareImage } from '@/lib/image';
 import { useAuth } from './auth';
 
@@ -35,12 +36,15 @@ interface PrescriptionState {
   active: ActiveRx | null;
   medicines: MedicineSnapshot | null;
   instructions: InstructionSnapshot | null;
+  /** What the server can pre-fill for the planner from linked, confirmed directions. */
+  prefill: PlannerPrefill | null;
   /** The server no longer has the prescription we expected. */
   expired: boolean;
   restoring: boolean;
   scan: (image: { uri: string; width: number; height: number }, onStep: (step: ScanStep) => void, scopes?: Scopes) => Promise<void>;
   retryReading: (scopes?: Scopes, onStep?: (step: ScanStep) => void) => Promise<void>;
-  saveAndConfirm: (records: MedicineRecord[]) => Promise<void>;
+  /** links[i]: the instruction_id the user chose for medicine i, or null. Resolves to the number of links that failed. */
+  saveAndConfirm: (records: MedicineRecord[], links: (string | null)[]) => Promise<number>;
   verify: () => Promise<void>;
   clear: () => void;
 }
@@ -49,6 +53,16 @@ const Ctx = createContext<PrescriptionState | null>(null);
 const storageKey = (userId: string) => `medisaathi.activeRx.v1:${userId}`;
 // Errors that may mean the server dropped (or replaced) our prescription.
 const MAYBE_GONE = new Set(['stale_result', 'not_found', 'no_current_prescription']);
+
+/** The planner pre-fill for this prescription, or null if unavailable. Never throws. */
+async function loadPrefill(analysisId: string): Promise<PlannerPrefill | null> {
+  try {
+    const p = await getPlannerPrefill();
+    return p.analysis_id === analysisId ? p : null;
+  } catch {
+    return null;
+  }
+}
 
 function needsReading(status: api.Status) {
   return status === 'not_requested' || status === 'failed';
@@ -77,6 +91,7 @@ function AccountPrescriptionProvider({
   const [active, setActive] = useState<ActiveRx | null>(null);
   const [medicines, setMedicines] = useState<MedicineSnapshot | null>(null);
   const [instructions, setInstructions] = useState<InstructionSnapshot | null>(null);
+  const [prefill, setPrefill] = useState<PlannerPrefill | null>(null);
   const [expired, setExpired] = useState(false);
   const [restoring, setRestoring] = useState(false);
   // Mirrors `active` for async callbacks; updated wherever `active` is set.
@@ -98,6 +113,7 @@ function AccountPrescriptionProvider({
       remember(null);
       setMedicines(null);
       setInstructions(null);
+      setPrefill(null);
       setExpired(markExpired);
     },
     [remember],
@@ -113,6 +129,7 @@ function AccountPrescriptionProvider({
       }
       setMedicines(current);
       setInstructions(await api.getInstructions(current.analysis_id));
+      setPrefill(current.confirmed ? await loadPrefill(current.analysis_id) : null);
       return true;
     },
     [forget],
@@ -223,6 +240,7 @@ function AccountPrescriptionProvider({
       setExpired(false);
       setMedicines(uploaded);
       setInstructions(null);
+      setPrefill(null);
       remember({ analysisId: uploaded.analysis_id, uploadedAt: Date.now(), imageUri: prepared.uri });
       await readSections(uploaded, onStep, scopes);
     },
@@ -237,8 +255,8 @@ function AccountPrescriptionProvider({
   );
 
   const saveAndConfirm = useCallback(
-    async (records: MedicineRecord[]) => {
-      if (!medicines) return;
+    async (records: MedicineRecord[], links: (string | null)[]) => {
+      if (!medicines) return 0;
       // Saving the review (even unchanged) is what the server calls "reviewed".
       let meds = await guarded(() => api.saveMedicineReview(medicines, records));
       let directions = instructions;
@@ -248,12 +266,35 @@ function AccountPrescriptionProvider({
         directions = await guarded(() => api.saveInstructionsReview(current, payload));
       }
       meds = await guarded(() => api.confirmMedicines(meds));
-      setMedicines(meds);
       if (directions?.reviewed) {
         const reviewed = directions;
-        directions = await guarded(() => api.confirmInstructions(reviewed));
+        try {
+          directions = await guarded(() => api.confirmInstructions(reviewed));
+        } catch (error) {
+          setMedicines(meds); // the medicines themselves are confirmed
+          setInstructions(reviewed);
+          throw error;
+        }
       }
+      // Links need both sides confirmed. A failed link leaves that medicine
+      // without pre-filled dose/duration; it never blocks the confirmation.
+      let failed = 0;
+      if (meds.confirmed && directions?.confirmed) {
+        for (const [index, id] of links.entries()) {
+          if (!id) continue;
+          try {
+            await linkDirection(meds.analysis_id, index, id);
+          } catch {
+            failed += 1;
+          }
+        }
+      }
+      const nextPrefill = meds.confirmed ? await loadPrefill(meds.analysis_id) : null;
+      // Set together (one render) so the review screen re-mounts with the links already known.
+      setMedicines(meds);
       setInstructions(directions);
+      setPrefill(nextPrefill);
+      return failed;
     },
     [medicines, instructions, guarded],
   );
@@ -267,7 +308,7 @@ function AccountPrescriptionProvider({
 
   return (
     <Ctx.Provider
-      value={{ active, medicines, instructions, expired, restoring, scan, retryReading, saveAndConfirm, verify, clear }}>
+      value={{ active, medicines, instructions, prefill, expired, restoring, scan, retryReading, saveAndConfirm, verify, clear }}>
       {children}
     </Ctx.Provider>
   );

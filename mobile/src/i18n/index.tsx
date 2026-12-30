@@ -75,7 +75,30 @@ export function useLanguage() {
 }
 
 /** Website's translateReason(): unknown machine codes are shown as "unresolved signal" in Hindi. */
+/** Plain English for the AI reader's uncertainty codes (Hindi comes from the website's workflowHindi). */
+const REASON_EN: Record<string, string> = {
+  blurred: 'blurred photo',
+  glare: 'glare covers the text',
+  clipped: 'part of the text is cut off',
+  unreadable: 'text not readable',
+  unclear_layout: 'unclear text order',
+  mixed_content: 'mixed content in the photo',
+  unclear_medicine_association: 'unclear which medicine this is for',
+  ambiguous_dose: 'dose is ambiguous',
+  variable_dose: 'dose varies',
+  tapering_instruction: 'tapering dose',
+  conflicting_source_text: 'the written text conflicts',
+  unsupported_source_value: 'a value is not supported by the written text',
+  missing_source_text: 'written text missing',
+  dose_not_explicit: 'dose not written explicitly',
+  missing_information: 'information is missing',
+  duration_range: 'duration written as a range',
+  frequency_requires_clarification: 'frequency needs clarification',
+  variable_or_tapering_instruction: 'varying or tapering dose',
+};
+
 export function translateReason(value: string): string {
+  if (current === 'en' && Object.hasOwn(REASON_EN, value)) return REASON_EN[value];
   if (current !== 'hi' || Object.hasOwn(hindi, value)) return translate(value);
   return /^[a-z][a-z0-9_]+$/.test(value) ? `अनसुलझा संकेत (${value})` : value;
 }
