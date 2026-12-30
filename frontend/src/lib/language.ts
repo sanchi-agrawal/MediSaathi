@@ -12,6 +12,7 @@ import { patientExplanationHindi } from './patientExplanationHindi'
 import { marketPricingHindi } from './marketPricingHindi'
 import { manualPlannerHindi } from './manualPlannerHindi'
 import { documentHindi } from './documentHindi'
+import { demoReliabilityHindi } from './demoReliabilityHindi'
 export type Language = 'en' | 'hi'
 const key = 'medisaathi.interface-language'
 let current: Language = (() => { try { return localStorage.getItem(key) === 'hi' ? 'hi' : 'en' } catch { return 'en' } })()
@@ -73,6 +74,7 @@ Object.assign(hindi,marketPricingHindi)
 Object.assign(hindi,manualPlannerHindi)
 Object.assign(hindi,recognitionHindi)
 Object.assign(hindi,documentHindi)
+Object.assign(hindi,demoReliabilityHindi)
 
 /** Only frontend-owned copy may be passed here; source medical text is never translated. */
 export function translate(text:unknown,values:readonly unknown[]=[]):string{

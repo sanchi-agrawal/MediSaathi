@@ -6,6 +6,8 @@ import { Eye,EyeOff } from 'lucide-react'
 import AuthSplitLayout from './AuthSplitLayout'
 import { useLanguage } from '../lib/language'
 import { localClient,setLocalUser,useLocalAccount,refreshLocal,announceLocalChange } from '../lib/localAccounts'
+import { ServerWaking } from './ServerWaking'
+const retryLocal=()=>void refreshLocal()
 import type { LocalClient } from '../lib/localAccounts'
 import { ApiError } from '../lib/prescriptions'
 import { validNewPassword,MIN_PASSWORD_LENGTH,MAX_PASSWORD_LENGTH } from '../lib/passwordPolicy'
@@ -65,8 +67,7 @@ export function LocalAccess({children,allowDemo=false}:{children:ReactNode;allow
   useUiLanguage()
 
   const s=useLocalAccount();const {language}=useLanguage();const hi=language==='hi'
-  if(s.loading)return <p role="status">{hi?"सत्र जाँचा जा रहा है…":tr("Checking session…")}</p>
-  if(s.error)return <p role="alert">{hi?"स्थानीय सर्वर उपलब्ध नहीं है।":tr("Local server unavailable.")}<button onClick={()=>void refreshLocal()}>{hi?"फिर जाँचें":tr("Check again")}</button></p>
+  if(s.loading||s.error)return <ServerWaking failed={s.error} onRetry={retryLocal}/>
   if(!s.user)return <Navigate to="/login" replace/>
   return <Fragment key={s.user.id}>{allowDemo?children:<p className="notice">{hi?"पर्चों का स्थायी इतिहास उपलब्ध नहीं है। वर्तमान अस्थायी कार्यक्षेत्र का उपयोग करें।":tr("Durable prescription history is unavailable. Use the current temporary workspace.")}</p>}</Fragment>
 }

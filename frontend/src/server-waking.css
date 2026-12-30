@@ -1,0 +1,9 @@
+.server-waking{min-height:100vh;display:grid;place-items:center;padding:30px;background:radial-gradient(ellipse at 50% 20%,var(--tone--16426966),transparent 60%),var(--bg)}
+.server-waking-panel{max-width:440px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:38px 30px}
+.server-waking-panel h1{font-size:26px;margin:0 0 6px}.server-waking-panel p{font-size:12px;line-height:1.8;margin:0}
+.server-waking-panel .eyebrow{margin:14px 0 6px}.server-waking-panel .button{margin-top:18px;gap:8px}
+.server-waking-time{color:var(--muted);font-variant-numeric:tabular-nums;margin-top:12px!important}
+.server-waking-mark{position:relative;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;color:var(--coral);background:var(--tone--ff59671b);border:1px solid var(--tone--ff596747)}
+.server-waking-mark::after{content:'';position:absolute;inset:-9px;border-radius:50%;border:2px solid var(--tone--ff596747);animation:server-waking-pulse 1.8s ease-out infinite}
+.server-waking-mark.stopped::after{display:none}
+@keyframes server-waking-pulse{from{transform:scale(.85);opacity:1}to{transform:scale(1.25);opacity:0}}
