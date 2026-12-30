@@ -14,6 +14,7 @@ import { NeedsServer } from '@/components/ServerStatusCard';
 import { AppText, Badge, Button, LoadingRow, Notice, PageHeading, Panel, PanelHeading, Screen, TextLink } from '@/components/ui';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
+import { PhotoQualityNotice } from '@/components/PhotoQualityNotice';
 import { translate, useLanguage } from '@/i18n';
 import { usePrescription, WORKSPACE_TTL_MS, type ScanStep, type Scopes } from '@/state/prescription';
 import { radius, useTheme } from '@/theme';
@@ -41,7 +42,7 @@ function ScanContent() {
   const { active, medicines, expired, restoring, scan, clear, verify } = usePrescription();
   const { colors, tone } = useTheme();
   const { t } = useLanguage();
-  const { picked, setPicked, cameraDenied, takePhoto, chooseFromGallery } = usePhotoPicker();
+  const { picked, setPicked, cameraDenied, takePhoto, chooseFromGallery, quality, dismissQuality } = usePhotoPicker();
   const [scopes, setScopes] = useState<Scopes>({ medicines: true, instructions: true });
   const [step, setStep] = useState<ScanStep | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,6 +127,7 @@ function ScanContent() {
               <AppText variant="caption" muted>
                 {`${picked.width} × ${picked.height} px`}
               </AppText>
+              {!busy && <PhotoQualityNotice quality={quality} onRetake={() => void takePhoto()} onDismiss={dismissQuality} />}
               <Button small variant="secondary" icon="close" title="Remove image" disabled={busy} onPress={() => setPicked(null)} />
             </View>
           ) : (

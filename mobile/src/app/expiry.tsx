@@ -23,6 +23,7 @@ import { AppText, Badge, Button, Card, LoadingRow, Notice, PageHeading, Panel, P
 import { translate, translateError, useLanguage } from '@/i18n';
 import { useElapsedSeconds } from '@/hooks/useElapsedSeconds';
 import { usePhotoPicker } from '@/hooks/usePhotoPicker';
+import { PhotoQualityNotice } from '@/components/PhotoQualityNotice';
 import { prepareImage } from '@/lib/image';
 import { formatDate } from '@/lib/format';
 import { radius, useTheme } from '@/theme';
@@ -157,7 +158,7 @@ function Result({ snapshot, onEdit, onNew }: { snapshot: StripSnapshot; onEdit: 
 
 function ExpiryContent() {
   const { colors } = useTheme();
-  const { picked, setPicked, cameraDenied, takePhoto, chooseFromGallery } = usePhotoPicker();
+  const { picked, setPicked, cameraDenied, takePhoto, chooseFromGallery, quality, dismissQuality } = usePhotoPicker();
   const [snapshot, setSnapshot] = useState<StripSnapshot | null>(null);
   const [step, setStep] = useState<'preparing' | 'uploading' | 'reading' | null>(null);
   const [editing, setEditing] = useState(false);
@@ -257,6 +258,7 @@ function ExpiryContent() {
               {translate('Photograph the side with the printed dates. Hold the strip flat and avoid glare on the foil.')}
             </AppText>
           )}
+          {picked && <PhotoQualityNotice quality={quality} onRetake={() => void takePhoto()} onDismiss={dismissQuality} />}
           <Button title={picked ? 'Retake photo' : ' Take photo'} icon="camera" variant={picked ? 'secondary' : 'primary'} onPress={() => void takePhoto()} />
           <Button title="Choose from gallery" icon="images" variant="secondary" onPress={() => void chooseFromGallery()} />
           {cameraDenied && (

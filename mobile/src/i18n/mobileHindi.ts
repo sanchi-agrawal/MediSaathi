@@ -343,6 +343,12 @@ export const mobileHindi: Record<string, string> = {
   'Direction for this medicine': 'इस दवा का निर्देश',
   'Not linked': 'जोड़ा नहीं गया',
   'Direction for medicine {0}': 'दवा {0} का निर्देश',
+  // Photo quality advice before upload.
+  'This photo may be hard to read': 'यह फ़ोटो पढ़ने में मुश्किल हो सकती है',
+  'The photo looks blurry. Hold the phone steady and tap the screen to focus.': 'फ़ोटो धुंधली लग रही है। फ़ोन स्थिर रखें और फ़ोकस के लिए स्क्रीन पर टैप करें।',
+  'Part of the page looks washed out by light or flash. Tilt the page or move away from the lamp.': 'पेज का कुछ हिस्सा रोशनी या फ़्लैश से धुल गया लगता है। पेज को थोड़ा झुकाएँ या लैंप से दूर हटें।',
+  'A clearer photo helps the AI read the handwriting. You will still review every field.': 'साफ़ फ़ोटो से AI लिखावट बेहतर पढ़ पाता है। आप फिर भी हर फ़ील्ड की जाँच करेंगे।',
+  'Use anyway': 'फिर भी इस्तेमाल करें',
   // Reminder notifications (medicine names stay as written).
   'Time for {0}': '{0} लेने का समय',
   'Open MediSaathi to see which medicine and how much.': 'कौन-सी दवा और कितनी लेनी है, यह देखने के लिए MediSaathi खोलें।',
