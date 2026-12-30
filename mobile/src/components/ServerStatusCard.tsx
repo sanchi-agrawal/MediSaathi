@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 
 import { useAuth } from '@/state/auth';
-import { AppText, Button, Card, LoadingRow, Notice, Screen } from './ui';
+import { ServerWaking } from './ServerWaking';
+import { AppText, Button, Card, Notice, Screen } from './ui';
 
 export function ServerStatusCard({ compact = false }: { compact?: boolean }) {
   const { session, sessionError, health, reconnect } = useAuth();
@@ -44,18 +45,7 @@ export function ServerStatusCard({ compact = false }: { compact?: boolean }) {
     );
   }
 
-  return (
-    <Card>
-      <LoadingRow
-        text={session === 'waking' ? 'Waking up the server…' : 'Connecting to the server…'}
-        detail={
-          session === 'waking'
-            ? 'The free server sleeps when idle, so the first start can take up to a minute. Your planner works meanwhile.'
-            : 'Your planner works meanwhile.'
-        }
-      />
-    </Card>
-  );
+  return <ServerWaking mode={session === 'waking' ? 'waking' : 'connecting'} />;
 }
 
 /** Shows `children` only while the server session is usable; otherwise a screen with the status card. Use it outside <Screen>. */

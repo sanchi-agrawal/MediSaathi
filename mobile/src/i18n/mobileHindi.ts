@@ -128,8 +128,8 @@ export const mobileHindi: Record<string, string> = {
   '{0} and its reminders will be removed.': '{0} और इसके रिमाइंडर हटा दिए जाएँगे।',
   'From your confirmed prescription': 'आपके पुष्टि किए गए पर्चे से',
   'From your prescription': 'आपके पर्चे से',
-  'Name, strength and duration are filled in from your prescription. You choose the dose, start date and times; the written pattern is shown as written and never turned into times.':
-    'नाम, ताकत और अवधि आपके पर्चे से भरी जाती है। खुराक, शुरू होने की तारीख और समय आप चुनते हैं; लिखा गया पैटर्न जैसा लिखा है वैसा दिखता है और कभी समय में नहीं बदला जाता।',
+  'Name, strength and duration are filled in from your prescription, and the dose too when it is written in the direction you linked. You check each one and choose the start date and times; the written pattern is shown as written and never turned into times.':
+    'नाम, ताकत और अवधि आपके पर्चे से भरी जाती हैं, और खुराक भी, अगर वह आपके जोड़े गए निर्देश में लिखी हो। आप हर एक को जाँचते हैं और शुरू होने की तारीख और समय चुनते हैं; लिखा हुआ पैटर्न जैसा लिखा है वैसा ही दिखाया जाता है और कभी समय में नहीं बदला जाता।',
   'Name, strength and duration are copied from your confirmed prescription. Check each one. You choose the dose and reminder times.':
     'नाम, ताकत और अवधि आपके पुष्टि किए गए पर्चे से ली गई है। हर एक जाँचें। खुराक और रिमाइंडर का समय आप चुनते हैं।',
   'As written:': 'जैसा लिखा है:',
@@ -328,4 +328,48 @@ export const mobileHindi: Record<string, string> = {
     'मुफ़्त सर्वर खाली रहने पर सो जाता है, इसलिए पहली बार चालू होने में एक मिनट तक लग सकता है। तब तक आपका प्लानर काम करता है।',
   'Your planner works meanwhile.':
     'तब तक आपका प्लानर काम करता है।',
+  // Cold-start screen (same copy as the website's ServerWaking panel).
+  'STARTING UP': 'शुरू हो रहा है',
+  'Waking up MediSaathi': 'MediSaathi को जगाया जा रहा है',
+  'Connecting to MediSaathi': 'MediSaathi से जुड़ रहे हैं',
+  'The free demo server sleeps when nobody is using it. The first visit can take up to a minute. Your planner and reminders work meanwhile.':
+    'मुफ़्त डेमो सर्वर इस्तेमाल न होने पर सो जाता है। पहली बार खुलने में एक मिनट तक लग सकता है। तब तक आपका प्लानर और रिमाइंडर काम करते रहेंगे।',
+  '{0} s': '{0} सेकंड',
+  'SERVER NOT ANSWERING': 'सर्वर जवाब नहीं दे रहा',
+  'The server is not answering': 'सर्वर जवाब नहीं दे रहा है',
+  'Check your internet connection, then try again.': 'अपना इंटरनेट कनेक्शन जाँचें, फिर दोबारा कोशिश करें।',
+  'Check again': 'फिर जाँचें',
+  // Linking each medicine to its written direction.
+  'Direction for this medicine': 'इस दवा का निर्देश',
+  'Not linked': 'जोड़ा नहीं गया',
+  'Direction for medicine {0}': 'दवा {0} का निर्देश',
+  'Pick the line written for this medicine. MediSaathi does not guess this link. A dose, unit and duration written in that line can then fill in your planner for you to check.':
+    'इस दवा के लिए लिखी पंक्ति चुनें। MediSaathi यह जोड़ खुद अनुमान से नहीं बनाता। उस पंक्ति में लिखी खुराक, इकाई और अवधि फिर आपके प्लानर में भर सकती है, जिसे आप जाँचेंगे।',
+  'Some directions could not be linked': 'कुछ निर्देश जोड़े नहीं जा सके',
+  'Your medicines are confirmed. For the unlinked ones, enter the dose and duration yourself in the planner.':
+    'आपकी दवाएँ पुष्टि हो गई हैं। जिनका निर्देश नहीं जुड़ा, उनकी खुराक और अवधि प्लानर में खुद भरें।',
+  'The reader flagged this direction': 'पढ़ने वाले ने इस निर्देश पर ध्यान देने का निशान लगाया है',
+  '{0}. Check it against your paper prescription.': '{0}। इसे अपने कागज़ के पर्चे से मिलाकर जाँचें।',
+  'Two different durations': 'दो अलग-अलग अवधियाँ',
+  'Your confirmed medicine and its direction give different durations, so neither was copied. Enter the duration from your prescription.':
+    'आपकी पुष्टि की गई दवा और उसके निर्देश में अलग-अलग अवधि लिखी है, इसलिए कोई भी कॉपी नहीं की गई। अपने पर्चे से अवधि भरें।',
+  'Name, strength, dose and duration are copied from your confirmed prescription and the direction you linked. Check each one. You choose the reminder times.':
+    'नाम, ताकत, खुराक और अवधि आपके पुष्टि किए गए पर्चे और आपके जोड़े गए निर्देश से कॉपी की गई हैं। हर एक को जाँचें। रिमाइंडर के समय आप चुनें।',
+  'This medicine name matches my prescription': 'यह दवा का नाम मेरे पर्चे से मेल खाता है',
+  'This strength matches my prescription': 'यह ताकत मेरे पर्चे से मेल खाती है',
+  'This duration matches my prescription': 'यह अवधि मेरे पर्चे से मेल खाती है',
+  'This dose amount matches my prescription': 'यह खुराक की मात्रा मेरे पर्चे से मेल खाती है',
+  'This unit matches my prescription': 'यह इकाई मेरे पर्चे से मेल खाती है',
+  // Planner "Still needed" items.
+  'medicine name': 'दवा का नाम',
+  'dose amount': 'खुराक की मात्रा',
+  unit: 'इकाई',
+  'at least one reminder time': 'कम से कम एक रिमाइंडर समय',
+  'start date': 'शुरू होने की तारीख',
+  'duration (1 to 366 days)': 'अवधि (1 से 366 दिन)',
+  'confirm the medicine name': 'दवा के नाम की पुष्टि करें',
+  'confirm the strength': 'ताकत की पुष्टि करें',
+  'confirm the duration': 'अवधि की पुष्टि करें',
+  'confirm the dose amount': 'खुराक की मात्रा की पुष्टि करें',
+  'confirm the unit': 'इकाई की पुष्टि करें',
 };

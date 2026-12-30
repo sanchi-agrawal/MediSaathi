@@ -6,9 +6,10 @@ import {
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 
-import { AppText, Button, Notice, Screen } from "@/components/ui";
+import { ServerWaking } from "@/components/ServerWaking";
+import { Screen } from "@/components/ui";
 import { useLanguage } from "@/i18n";
 import { AuthProvider, useAuth } from "@/state/auth";
 import { OnboardingProvider, useOnboarding } from "@/state/onboarding";
@@ -19,47 +20,13 @@ import { AppearanceProvider, FONT, spacing, useTheme } from "@/theme";
 /** Only when no account is saved on this phone: wake the server before sign-in. */
 function Startup() {
   const { status, startupError, retryStartup } = useAuth();
-  const { colors } = useTheme();
-  if (status === "offline") {
-    return (
-      <Screen edges={['top', 'left', 'right']}>
-        <View style={{ flex: 1, justifyContent: "center", gap: spacing.lg }}>
-          <AppText variant="title">MediSaathi</AppText>
-          <Notice tone="danger" title="Can't reach the server">
-            {startupError ?? undefined}
-          </Notice>
-          <Button title="Try again" icon="refresh" onPress={retryStartup} />
-        </View>
-      </Screen>
-    );
-  }
+  const mode = status === "offline" ? "offline" : status === "waking" ? "waking" : "connecting";
   return (
-    <View
-      style={{
-        flex: 1,
-        alignItems: "center",
-        justifyContent: "center",
-        gap: spacing.md,
-        padding: spacing.xl,
-        backgroundColor: colors.background,
-      }}
-    >
-      <AppText variant="title">MediSaathi</AppText>
-      <ActivityIndicator
-        size="large"
-        color={colors.primary}
-        accessibilityLabel="Loading"
-      />
-      <AppText
-        muted
-        style={{ textAlign: "center" }}
-        accessibilityLiveRegion="polite"
-      >
-        {status === "waking"
-          ? "Waking up the server… The free server sleeps when idle, so this can take up to a minute."
-          : "Connecting…"}
-      </AppText>
-    </View>
+    <Screen edges={["top", "left", "right"]}>
+      <View style={{ flex: 1, justifyContent: "center", gap: spacing.lg }}>
+        <ServerWaking mode={mode} error={startupError} onRetry={retryStartup} />
+      </View>
+    </Screen>
   );
 }
 
