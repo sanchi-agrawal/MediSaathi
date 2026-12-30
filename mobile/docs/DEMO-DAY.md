@@ -1,5 +1,7 @@
 # Demo day: keeping the server awake, and what to do 10 minutes before
 
+> The full 3-minute demo story and backup plan are in `docs/HACKATHON-DEMO.md` on the `polish/hackathon` branch (and on `main` once merged).
+
 This guide is for the presenter. It covers three things:
 
 1. Keeping the free Render server awake.
@@ -51,7 +53,7 @@ In both cases the reader flags every direction for review, so the planner shows 
 **Phone**
 1. Charge it and turn on Do Not Disturb, but allow alarms and MediSaathi.
 2. Open MediSaathi and wait for **Connected to MediSaathi** on Overview. If you see "Waking up MediSaathi", wait. It takes up to a minute.
-3. **Sign in.** Accounts can disappear when the server restarts, so if sign-in fails, use **Create the account again** with the same fictional email.
+3. **Sign in** with the shared demo login, once the server has `MEDISAATHI_DEMO_EMAIL` and `MEDISAATHI_DEMO_PASSWORD` set (Render → Environment). That account is recreated every time the server starts. Ordinary accounts can disappear when the server restarts; if one does, use **Create the account again** with the same fictional email.
 4. **Planner:** tap **Send a test reminder** and check that it arrives. Then delete any old demo plans so the list is clean.
 5. Set the language you'll start in (English or हिंदी).
 
@@ -66,5 +68,5 @@ In both cases the reader flags every direction for review, so the planner shows 
 
 **If something fails on stage**
 - **Waking screen:** say "the free server is waking up". The planner still works, so show it while you wait.
-- **429 "Too many attempts":** once the throttle change on `polish/hackathon` is deployed, the limit is 10 sign-in attempts per email in 15 minutes, so use a different fictional email. Before that change, the limit is 30 attempts in 15 minutes shared by everyone, so wait 15 minutes.
+- **429 "Too many attempts":** once the throttle change on `polish/hackathon` is deployed, the limit is 10 sign-in attempts per email in 15 minutes (200 for the shared demo login; successful sign-ins count too), so use a different fictional email. Before that change, the limit is 30 attempts in 15 minutes shared by everyone, so wait 15 minutes.
 - **"Please upload your prescription again":** the server keeps a prescription for 30 minutes. Scan again.
